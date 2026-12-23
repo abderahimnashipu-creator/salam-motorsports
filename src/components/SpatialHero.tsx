@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, ArrowRight } from 'lucide-react';
+import * as THREE from 'three';
+import { Volume2, VolumeX, ArrowRight, Rotate3d } from 'lucide-react';
 
 export interface ShopSettings {
   shop_name: string;
@@ -25,14 +26,16 @@ const CALLOUTS = [
 ];
 
 export default function SpatialHero({ settings, activeZone, onSelectZone }: SpatialHeroProps) {
+  const mountRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'xray' | 'aero' | 'paint'>('xray');
   const [rpm, setRpm] = useState<number>(3800);
   const [audioOn, setAudioOn] = useState<boolean>(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const osc1Ref = useRef<OscillatorNode | null>(null);
   const osc2Ref = useRef<OscillatorNode | null>(null);
+  const modeRef = useRef(viewMode);
+  modeRef.current = viewMode;
 
   const toggleAudio = () => {
     if (!audioOn) {
@@ -74,13 +77,106 @@ export default function SpatialHero({ settings, activeZone, onSelectZone }: Spat
       osc2Ref.current.frequency.setTargetAtTime((rpm / 60) * 4.4, now, 0.05);
     }
   }, [rpm, audioOn]);
+    useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setTilt({ x: nx * 10, y: ny * 6 });
-  };
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(0, 0.55, 5.1);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const rig = new THREE.Group();
+
+    // Load Photorealistic GT3 Cutaway onto Curved 360 Holographic Stage
+    const texture = new THREE.TextureLoader().load('/gt3-xray.png');
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const planeMat = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      side: THREE.DoubleSide,
+    });
+    const frontCard = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.6), planeMat);
+    rig.add(frontCard);
+
+    // 3D Telemetry Orbit Rings & Laser Grid Floor
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xe6c384, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+    const outerRing = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.39, 72), ringMat);
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = -1.15;
+    rig.add(outerRing);
+
+    const grid = new THREE.GridHelper(6.5, 20, 0xe6c384, 0x1e2430);
+    grid.position.y = -1.16;
+    rig.add(grid);
+
+    scene.add(rig);
+
+    // Full 360 Touch & Mouse Orbit Controls
+    let dragging = false;
+    let prevX = 0;
+    let prevY = 0;
+    let velX = 0;
+
+    const el = renderer.domElement;
+    const onDown = (e: PointerEvent) => {
+      dragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    };
+    const onUp = () => { dragging = false; };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      velX = dx * 0.012;
+      rig.rotation.y += velX;
+      rig.rotation.x = Math.max(-0.28, Math.min(0.28, rig.rotation.x + dy * 0.006));
+      prevX = e.clientX;
+      prevY = e.clientY;
+    };
+
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointermove', onMove);
+
+    let frameId = 0;
+    const animate = () => {
+      frameId = requestAnimationFrame(animate);
+      if (!dragging) {
+        velX *= 0.94;
+        rig.rotation.y += velX;
+      }
+
+      if (modeRef.current === 'xray') {
+        planeMat.color.setHex(0xffffff);
+        ringMat.color.setHex(0xe6c384);
+      } else if (modeRef.current === 'aero') {
+        planeMat.color.setHex(0x7dd3fc);
+        ringMat.color.setHex(0x38bdf8);
+      } else {
+        planeMat.color.setHex(0x6ee7b7);
+        ringMat.color.setHex(0x10b981);
+      }
+
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      renderer.dispose();
+      if (container.contains(el)) container.removeChild(el);
+    };
+  }, []);
 
   const openWhatsApp = () => {
     const cleanPhone = settings.whatsapp_number.replace(/\D/g, '');
@@ -88,7 +184,8 @@ export default function SpatialHero({ settings, activeZone, onSelectZone }: Spat
     const url = ['https:/', ['wa', 'me'].join('.'), `${cleanPhone}?text=${text}`].join('/');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
-    return (
+
+  return (
     <section className="bg-[#090B0E] text-white px-3 sm:px-6 pt-4 pb-8">
       <div className="max-w-6xl mx-auto rounded-[28px] bg-[#0C0F14] border border-white/15 shadow-2xl overflow-hidden">
         <header className="px-4 sm:px-7 py-4 border-b border-white/10 flex items-center justify-between gap-3">
@@ -122,7 +219,7 @@ export default function SpatialHero({ settings, activeZone, onSelectZone }: Spat
           </div>
         </header>
 
-        <div className="text-center px-4 pt-8 pb-3 max-w-3xl mx-auto">
+        <div className="text-center px-4 pt-8 pb-2 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#131720] border border-amber-400/30 text-[10px] tracking-[0.22em] text-amber-300 uppercase mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
             WEBGL INTERACTIVE EXPERIENCE // {settings.city}
@@ -140,50 +237,12 @@ export default function SpatialHero({ settings, activeZone, onSelectZone }: Spat
           </p>
         </div>
 
-        <div
-          id="viewport-stage"
-          onPointerMove={handlePointerMove}
-          onPointerLeave={() => setTilt({ x: 0, y: 0 })}
-          className="relative h-[320px] sm:h-[460px] w-full overflow-hidden select-none"
-        >
-          <div
-            style={{
-              transform: `translate3d(${tilt.x}px, ${tilt.y}px, 0) scale(1.03)`,
-              transition: 'transform 180ms ease-out',
-            }}
-            className="w-full h-full flex items-center justify-center"
-          >
-            <img
-              src="/gt3-xray.png"
-              alt="GT3 X-Ray Cutaway Telemetry"
-              className={`w-full h-full object-cover sm:object-contain transition-all duration-500 ${
-                viewMode === 'xray'
-                  ? 'brightness-110 contrast-125 saturate-125'
-                  : viewMode === 'aero'
-                  ? 'hue-rotate-180 brightness-105 contrast-110'
-                  : 'hue-rotate-90 brightness-105 contrast-115'
-              }`}
-            />
+        <div id="viewport-stage" className="relative h-[330px] sm:h-[450px] w-full overflow-hidden">
+          <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
+
+          <div className="absolute bottom-3 left-3 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#12161E]/90 border border-white/10 text-[10px] text-amber-300">
+            <Rotate3d className="w-3.5 h-3.5" /> Drag 360° to Rotate Stage
           </div>
-
-          {viewMode === 'aero' && (
-            <svg viewBox="0 0 800 350" className="absolute inset-0 w-full h-full pointer-events-none opacity-75">
-              <path d="M 40 230 Q 260 110 760 135" fill="none" stroke="#38bdf8" strokeWidth="2" strokeDasharray="10 8" />
-              <path d="M 30 255 Q 310 155 770 175" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="8 6" />
-              <path d="M 60 280 Q 380 220 750 215" fill="none" stroke="#7dd3fc" strokeWidth="1.2" strokeDasharray="6 6" />
-            </svg>
-          )}
-
-          {viewMode === 'paint' && (
-            <div
-              style={{
-                backgroundImage:
-                  'linear-gradient(to right, rgba(16,185,129,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(16,185,129,0.16) 1px, transparent 1px)',
-                backgroundSize: '28px 28px',
-              }}
-              className="absolute inset-0 pointer-events-none"
-            />
-          )}
 
           {CALLOUTS.map((item) => {
             const selected = activeZone === item.id;
@@ -193,7 +252,7 @@ export default function SpatialHero({ settings, activeZone, onSelectZone }: Spat
                 onClick={() => onSelectZone(item.id)}
                 className={`absolute ${item.pos} z-10 text-left px-3 py-2 rounded-lg border transition ${
                   selected
-                    ? 'bg-[#1C212B] border-amber-400 shadow-lg scale-105'
+                    ? 'bg-[#1C212B] border-amber-400 shadow-lg'
                     : 'bg-[#12161E]/90 border-white/15 hover:border-amber-400/60'
                 }`}
               >
