@@ -14,9 +14,16 @@ const DEFAULT_SETTINGS: ShopSettings & { stripe_deposit_url?: string } = {
   stripe_deposit_url: '',
 };
 
+const FALLBACK_SERVICES: ServiceItem[] = [
+  { id: '1', category: 'Diagnostics', title: 'Full OBD-II & Boroscope Telemetry', symptom_tag: 'Check Engine / Misfire / 760 HP Calibration', hotspot_zone: 'engine', price_from: 180, duration_hrs: 1.5 },
+  { id: '2', category: 'Performance', title: 'Stage 1–2 ECU & Titanium Exhaust Tune', symptom_tag: 'Throttle Lag / Valved Acoustic Resonance', hotspot_zone: 'exhaust', price_from: 850, duration_hrs: 4.0 },
+  { id: '3', category: 'Protection', title: '12-Mil Self-Healing Matte PPF Wrap', symptom_tag: 'Stone Chips / Full Paint Thickness Shield', hotspot_zone: 'paint', price_from: 1650, duration_hrs: 8.0 },
+  { id: '4', category: 'Maintenance', title: 'Laser-Scanned Carbon Aero & Alignment', symptom_tag: 'Track Camber / Carbon-Ceramic Brake Setup', hotspot_zone: 'aero', price_from: 420, duration_hrs: 2.5 },
+];
+
 export default function HomePage() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>(FALLBACK_SERVICES);
   const [activeZone, setActiveZone] = useState<string | null>(null);
 
   const studioUrl = ['https:/', ['salamdigitalstudio', 'com'].join('.')].join('/');
@@ -28,17 +35,23 @@ export default function HomePage() {
         supabase.from('services').select('*').eq('active', true).order('category'),
       ]);
       if (s) setSettings(s);
-      if (srv) setServices(srv);
+      if (srv && srv.length > 0) setServices(srv);
     }
     fetchData();
   }, []);
+
+  const handleSelectZone = (zone: string) => {
+    setActiveZone((prev) => (prev === zone ? null : zone));
+    const el = document.getElementById('booking-triage');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <main className="min-h-screen bg-[#090B0E] text-white">
       <SpatialHero
         settings={settings}
         activeZone={activeZone}
-        onSelectZone={(zone) => setActiveZone((prev) => (prev === zone ? null : zone))}
+        onSelectZone={handleSelectZone}
       />
 
       <ProblemTriage
