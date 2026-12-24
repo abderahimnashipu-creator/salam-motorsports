@@ -7,11 +7,14 @@ import { Volume2, VolumeX, RotateCw, ArrowRight } from 'lucide-react';
 type ViewMode = 'xray' | 'aero' | 'paint';
 
 export interface ShopSettings {
+export interface ShopSettings {
   shop_name: string;
-  tagline: string;
-  subheadline: string;
+  city: string;
+  currency: string;
   whatsapp_number: string;
-  currency_symbol: string;
+  bays_available: number;
+  tagline?: string;
+  subheadline?: string;
   primary_color?: string;
 }
 
@@ -22,6 +25,7 @@ export default function SpatialHero({
   settings?: ShopSettings;
   cities?: string;
 }) {
+  const displayCities = settings?.city ? settings.city.toUpperCase() : cities;
   const displayTitle = settings?.tagline || 'Where Mechanical Mastery Meets Digital Precision';
   const displaySub =
     settings?.subheadline ||
@@ -435,9 +439,10 @@ export default function SpatialHero({
   return (
     <section className="relative overflow-hidden border-b border-[#C69749]/20 bg-[#080B0A] px-4 pb-12 pt-8 text-[#FAF8F3] sm:px-6">
       <div className="mx-auto max-w-5xl text-center">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-[#E2BA72]">
-          {cities}
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-[#E2BA72]">
+          {displayCities}
         </p>
+
         <h1 className="mt-3 font-serif text-4xl font-bold leading-tight text-[#FAF8F3] sm:text-6xl">
           {displayTitle}
         </h1>
