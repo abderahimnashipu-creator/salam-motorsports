@@ -15,7 +15,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 
-type ViewMode = 'xray' | 'aero' | 'paint';
+type ViewMode = 'solid' | 'xray' | 'aero' | 'paint';
 type RideHeight = 'track' | 'street' | 'offroad';
 
 const PAINT_SWATCHES = [
@@ -248,13 +248,20 @@ export default function SpatialHero({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-    const keyLight = new THREE.DirectionalLight(0xffd27d, 2.2);
-    keyLight.position.set(-5, 8, 5);
+    // Showroom Hemisphere + Studio Key/Rim Lighting for Realistic Clear-Coat Paint
+    const hemiLight = new THREE.HemisphereLight(0xfff8e7, 0x141e1b, 1.15);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffdf9e, 2.4);
+    keyLight.position.set(-5, 9, 6);
     scene.add(keyLight);
 
+    const fillLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    fillLight.position.set(6, 5, 4);
+    scene.add(fillLight);
+
     const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
-    rimLight.position.set(5, 4, -5);
+    rimLight.position.set(5, 4, -6);
     scene.add(rimLight);
 
     const grid = new THREE.GridHelper(11, 24, 0xc69749, 0x1a2623);
@@ -263,7 +270,6 @@ export default function SpatialHero({
     const carGroup = new THREE.Group();
     scene.add(carGroup);
 
-    // Sprung Chassis Group (Raises/Lowers with Air Suspension)
     const chassisGroup = new THREE.Group();
     carGroup.add(chassisGroup);
 
@@ -284,7 +290,7 @@ export default function SpatialHero({
       bevelEnabled: true,
       bevelThickness: 0.14,
       bevelSize: 0.08,
-      bevelSegments: 4,
+      bevelSegments: 5,
     });
     lowerGeo.translate(0, 0, -0.78);
 
@@ -292,8 +298,10 @@ export default function SpatialHero({
       color: 0xc69749,
       transparent: true,
       opacity: 0.15,
-      roughness: 0.2,
+      roughness: 0.18,
       metalness: 0.72,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.12,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -304,7 +312,16 @@ export default function SpatialHero({
       transparent: true,
       opacity: 0.62,
     });
-    chassisGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(lowerGeo, 16), bodyWireMat));
+    const wireSegments: THREE.LineSegments[] = [];
+
+    const addWire = (geo: THREE.BufferGeometry, parent: THREE.Object3D, offsetX = 0) => {
+      const seg = new THREE.LineSegments(geo, bodyWireMat);
+      if (offsetX) seg.translateX(offsetX);
+      parent.add(seg);
+      wireSegments.push(seg);
+    };
+
+    addWire(new THREE.EdgesGeometry(lowerGeo, 16), chassisGroup);
 
     // Articulated Front Hood Panel
     const hoodPivot = new THREE.Group();
@@ -313,12 +330,7 @@ export default function SpatialHero({
     hoodMesh.position.set(-0.52, -0.02, 0);
     hoodMesh.rotation.z = 0.09;
     hoodPivot.add(hoodMesh);
-    hoodPivot.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 0.05, 1.48)),
-        bodyWireMat
-      ).translateX(-0.52)
-    );
+    addWire(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 0.05, 1.48)), hoodPivot, -0.52);
     chassisGroup.add(hoodPivot);
 
     // Articulated Left & Right Front Doors with Mirrors
@@ -327,16 +339,15 @@ export default function SpatialHero({
     const leftDoorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.06), bodyShellMat);
     leftDoorPanel.position.set(0.48, 0, 0);
     leftDoorPivot.add(leftDoorPanel);
-    leftDoorPivot.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)),
-        bodyWireMat
-      ).translateX(0.48)
-    );
-    const leftMirror = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.1, 0.18),
-      new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
-    );
+    addWire(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)), leftDoorPivot, 0.48);
+
+    const mirrorMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc69749,
+      metalness: 0.75,
+      roughness: 0.2,
+      clearcoat: 1.0,
+    });
+    const leftMirror = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.18), mirrorMat);
     leftMirror.position.set(0.08, 0.36, 0.08);
     leftDoorPivot.add(leftMirror);
     chassisGroup.add(leftDoorPivot);
@@ -346,16 +357,9 @@ export default function SpatialHero({
     const rightDoorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.06), bodyShellMat);
     rightDoorPanel.position.set(0.48, 0, 0);
     rightDoorPivot.add(rightDoorPanel);
-    rightDoorPivot.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)),
-        bodyWireMat
-      ).translateX(0.48)
-    );
-    const rightMirror = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.1, 0.18),
-      new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
-    );
+    addWire(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)), rightDoorPivot, 0.48);
+
+    const rightMirror = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.18), mirrorMat);
     rightMirror.position.set(0.08, 0.36, -0.08);
     rightDoorPivot.add(rightMirror);
     chassisGroup.add(rightDoorPivot);
@@ -374,7 +378,7 @@ export default function SpatialHero({
       bevelEnabled: true,
       bevelThickness: 0.1,
       bevelSize: 0.06,
-      bevelSegments: 3,
+      bevelSegments: 4,
     });
     cabinGeo.translate(0, 0, -0.66);
 
@@ -382,14 +386,16 @@ export default function SpatialHero({
       color: 0x091311,
       transparent: true,
       opacity: 0.34,
-      roughness: 0.1,
+      roughness: 0.08,
       metalness: 0.9,
+      clearcoat: 1.0,
       depthWrite: false,
     });
     chassisGroup.add(new THREE.Mesh(cabinGeo, glassMat));
-    chassisGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 18), bodyWireMat));
+    addWire(new THREE.EdgesGeometry(cabinGeo, 18), chassisGroup);
 
-    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.05, 1.34), bodyShellMat);
+    // Solid Painted Roof Cap + Rear Pillars
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.06, 1.36), bodyShellMat);
     roofCap.position.set(0.58, 1.64, 0);
     chassisGroup.add(roofCap);
 
@@ -403,10 +409,7 @@ export default function SpatialHero({
     chassisGroup.add(antenna);
 
     // Rear Spoiler + Dual Chrome Exhaust Tips + Front Skid Plate
-    const spoiler = new THREE.Mesh(
-      new THREE.BoxGeometry(0.26, 0.05, 1.38),
-      new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.8, roughness: 0.2 })
-    );
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 1.38), mirrorMat);
     spoiler.position.set(1.66, 1.63, 0);
     spoiler.rotation.z = -0.12;
     chassisGroup.add(spoiler);
@@ -428,7 +431,6 @@ export default function SpatialHero({
       chassisGroup.add(tip);
     });
 
-    // Windshield Wipers
     [-0.25, 0.25].forEach((zWiper) => {
       const wiper = new THREE.Mesh(
         new THREE.BoxGeometry(0.03, 0.02, 0.48),
@@ -439,7 +441,6 @@ export default function SpatialHero({
       chassisGroup.add(wiper);
     });
 
-    // Front Trapezoidal Grille + Gold Emblem
     const grille = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.36, 0.98),
       new THREE.MeshStandardMaterial({ color: 0x0e1312, metalness: 0.7, roughness: 0.35 })
@@ -475,7 +476,6 @@ export default function SpatialHero({
       headLight.position.set(-2.22, 0.89, zPos);
       chassisGroup.add(headLight);
 
-      // Amber Front & Rear Hazard Strips
       const hzFrontMat = new THREE.MeshBasicMaterial({ color: 0x3b280c });
       hazardMats.push(hzFrontMat);
       const hzFront = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.34), hzFrontMat);
@@ -688,7 +688,12 @@ export default function SpatialHero({
       [1.42, 0.84],
     ];
 
-    const archMat = new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.78, roughness: 0.22 });
+    const archMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc69749,
+      metalness: 0.78,
+      roughness: 0.2,
+      clearcoat: 1.0,
+    });
     const spinningWheels: THREE.Group[] = [];
 
     wheelPositions.forEach(([x, z]) => {
@@ -822,7 +827,6 @@ export default function SpatialHero({
       carGroup.rotation.y = rotY;
       carGroup.rotation.x = rotX;
 
-      // Smooth Air Suspension Ride Height
       const targetY =
         rideHeightRef.current === 'offroad'
           ? 0.09
@@ -831,7 +835,6 @@ export default function SpatialHero({
           : 0;
       chassisGroup.position.y += (targetY - chassisGroup.position.y) * 0.1;
 
-      // Smooth Hood & Door Articulation
       const targetHood = hoodOpenRef.current ? -0.58 : 0;
       hoodPivot.rotation.z += (targetHood - hoodPivot.rotation.z) * 0.12;
 
@@ -839,7 +842,6 @@ export default function SpatialHero({
       leftDoorPivot.rotation.y += (-targetDoor - leftDoorPivot.rotation.y) * 0.12;
       rightDoorPivot.rotation.y += (targetDoor - rightDoorPivot.rotation.y) * 0.12;
 
-      // Headlights & Taillights
       const hlActive = lightsOnRef.current;
       headlightMats.forEach((m) => m.color.setHex(hlActive ? 0xfff8e1 : 0x2c3330));
       taillightMats.forEach((m) => m.color.setHex(hlActive ? 0xff3b1f : 0x4a1612));
@@ -847,22 +849,41 @@ export default function SpatialHero({
         b.visible = hlActive;
       });
 
-      // Hazard Flashers (1.2 Hz Pulse)
       const hzBlink = hazardsOnRef.current && Math.floor(Date.now() / 420) % 2 === 0;
       hazardMats.forEach((m) => m.color.setHex(hzBlink ? 0xffa500 : 0x3b280c));
 
-      // Apply Selected Paint Swatch
       const activePaint = paintRef.current;
       const currentMode = modeRef.current;
       const pulse = 0.55 + Math.sin(Date.now() * 0.004) * 0.2;
 
       archMat.color.setHex(activePaint.num);
+      mirrorMat.color.setHex(activePaint.num);
 
-      if (currentMode === 'xray') {
+      if (currentMode === 'solid') {
+        // 100% Opaque Realistic Showroom Car Mode (No Wireframe, No Bleed-Through)
         bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.transparent = false;
+        bodyShellMat.opacity = 1.0;
+        bodyShellMat.depthWrite = true;
+        bodyShellMat.needsUpdate = true;
+        wireSegments.forEach((w) => {
+          w.visible = false;
+        });
+        glassMat.opacity = 0.68;
+        interiorGroup.visible = true;
+        partsGroup.visible = hoodOpenRef.current;
+        aeroGroup.visible = false;
+      } else if (currentMode === 'xray') {
+        bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.transparent = true;
         bodyShellMat.opacity = 0.16;
+        bodyShellMat.depthWrite = false;
+        bodyShellMat.needsUpdate = true;
         bodyWireMat.color.setHex(activePaint.wire);
         bodyWireMat.opacity = 0.65;
+        wireSegments.forEach((w) => {
+          w.visible = true;
+        });
         glassMat.opacity = 0.34;
         interiorGroup.visible = true;
         partsGroup.visible = true;
@@ -870,18 +891,30 @@ export default function SpatialHero({
         engineMat.emissiveIntensity = pulse + (rpmRef.current / 8500) * 0.7;
       } else if (currentMode === 'aero') {
         bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.transparent = true;
         bodyShellMat.opacity = 0.24;
+        bodyShellMat.depthWrite = false;
+        bodyShellMat.needsUpdate = true;
         bodyWireMat.color.setHex(0x38bdf8);
         bodyWireMat.opacity = 0.55;
+        wireSegments.forEach((w) => {
+          w.visible = true;
+        });
         glassMat.opacity = 0.42;
         interiorGroup.visible = true;
         partsGroup.visible = true;
         aeroGroup.visible = true;
       } else {
         bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.transparent = true;
         bodyShellMat.opacity = 0.94;
+        bodyShellMat.depthWrite = true;
+        bodyShellMat.needsUpdate = true;
         bodyWireMat.color.setHex(activePaint.wire);
         bodyWireMat.opacity = 0.35;
+        wireSegments.forEach((w) => {
+          w.visible = true;
+        });
         glassMat.opacity = 0.55;
         interiorGroup.visible = true;
         partsGroup.visible = hoodOpenRef.current || doorsOpenRef.current;
@@ -994,7 +1027,7 @@ export default function SpatialHero({
           />
           <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C69749]/40 bg-[#080B0A]/85 px-3 py-1.5 font-mono text-xs text-[#E2BA72]">
             <RotateCw className="h-3.5 w-3.5" />
-            <span>Drag 360° • {currentSwatch.name} PPF</span>
+            <span>Drag 360° • {currentSwatch.name}</span>
           </div>
         </div>
 
@@ -1002,7 +1035,7 @@ export default function SpatialHero({
           {/* Bespoke PPF & Paint Color Swatches */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#26302D] bg-[#0B0F0E] px-3 py-2">
             <span className="font-mono text-[11px] uppercase tracking-wider text-[#9FB0A8]">
-              PPF FINISH: <strong className="text-[#E2BA72]">{currentSwatch.name}</strong>
+              PAINT / PPF: <strong className="text-[#E2BA72]">{currentSwatch.name}</strong>
             </span>
             <div className="flex items-center gap-2">
               {PAINT_SWATCHES.map((swatch, i) => (
@@ -1021,8 +1054,19 @@ export default function SpatialHero({
             </div>
           </div>
 
-          {/* Primary Shader Mode Switcher */}
-          <div className="grid grid-cols-3 gap-2">
+          {/* Primary 4-Mode View Switcher: Real Car (Solid), X-Ray, Aero Flow, Paint Thickness */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setMode('solid')}
+              className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
+                mode === 'solid'
+                  ? 'border-[#E2BA72] bg-[#E2BA72] text-[#080B0A]'
+                  : 'border-[#26302D] bg-[#111715] text-[#FAF8F3]'
+              }`}
+            >
+              Real Car
+            </button>
             <button
               type="button"
               onClick={() => setMode('xray')}
