@@ -2,9 +2,30 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Volume2, VolumeX, RotateCw, ArrowRight, Lightbulb, Megaphone, Wrench } from 'lucide-react';
+import {
+  Volume2,
+  VolumeX,
+  RotateCw,
+  ArrowRight,
+  Lightbulb,
+  Megaphone,
+  Wrench,
+  DoorOpen,
+  AlertTriangle,
+  ArrowUpDown,
+} from 'lucide-react';
 
 type ViewMode = 'xray' | 'aero' | 'paint';
+type RideHeight = 'track' | 'street' | 'offroad';
+
+const PAINT_SWATCHES = [
+  { id: 'gold', name: 'Desert Gold', hex: '#C69749', num: 0xc69749, wire: 0xe2ba72 },
+  { id: 'obsidian', name: 'Stealth Matte', hex: '#1E2422', num: 0x1e2422, wire: 0xc69749 },
+  { id: 'emerald', name: 'Arabian Emerald', hex: '#0D4A3A', num: 0x0d4a3a, wire: 0x34d399 },
+  { id: 'pearl', name: 'Glacier Pearl', hex: '#E5E1D8', num: 0xe5e1d8, wire: 0xffffff },
+  { id: 'crimson', name: 'Track Crimson', hex: '#B91C1C', num: 0xb91c1c, wire: 0xfca5a5 },
+  { id: 'cobalt', name: 'Hybrid Cobalt', hex: '#1D4ED8', num: 0x1d4ed8, wire: 0x93c5fd },
+] as const;
 
 export interface ShopSettings {
   shop_name: string;
@@ -39,12 +60,20 @@ export default function SpatialHero({
   const rpmRef = useRef<number>(3800);
   const lightsOnRef = useRef<boolean>(true);
   const hoodOpenRef = useRef<boolean>(false);
+  const doorsOpenRef = useRef<boolean>(false);
+  const hazardsOnRef = useRef<boolean>(false);
+  const rideHeightRef = useRef<RideHeight>('street');
+  const paintRef = useRef<(typeof PAINT_SWATCHES)[number]>(PAINT_SWATCHES[0]);
 
   const [mode, setMode] = useState<ViewMode>('xray');
   const [rpm, setRpm] = useState<number>(3800);
   const [audioOn, setAudioOn] = useState<boolean>(false);
   const [lightsOn, setLightsOn] = useState<boolean>(true);
   const [hoodOpen, setHoodOpen] = useState<boolean>(false);
+  const [doorsOpen, setDoorsOpen] = useState<boolean>(false);
+  const [hazardsOn, setHazardsOn] = useState<boolean>(false);
+  const [rideHeight, setRideHeight] = useState<RideHeight>('street');
+  const [paintIdx, setPaintIdx] = useState<number>(0);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const subOscRef = useRef<OscillatorNode | null>(null);
@@ -66,6 +95,22 @@ export default function SpatialHero({
   }, [hoodOpen]);
 
   useEffect(() => {
+    doorsOpenRef.current = doorsOpen;
+  }, [doorsOpen]);
+
+  useEffect(() => {
+    hazardsOnRef.current = hazardsOn;
+  }, [hazardsOn]);
+
+  useEffect(() => {
+    rideHeightRef.current = rideHeight;
+  }, [rideHeight]);
+
+  useEffect(() => {
+    paintRef.current = PAINT_SWATCHES[paintIdx] || PAINT_SWATCHES[0];
+  }, [paintIdx]);
+
+  useEffect(() => {
     rpmRef.current = rpm;
     const ctx = audioCtxRef.current;
     if (ctx && subOscRef.current && mainOscRef.current && filterRef.current && turboOscRef.current && turboGainRef.current) {
@@ -78,6 +123,10 @@ export default function SpatialHero({
       turboGainRef.current.gain.setTargetAtTime(ratio > 0.35 ? (ratio - 0.35) * 0.014 : 0.0005, ctx.currentTime, 0.08);
     }
   }, [rpm]);
+
+  const cycleRideHeight = () => {
+    setRideHeight((prev) => (prev === 'street' ? 'offroad' : prev === 'offroad' ? 'track' : 'street'));
+  };
 
   const playHorn = () => {
     const AudioCtx =
@@ -199,7 +248,7 @@ export default function SpatialHero({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
     const keyLight = new THREE.DirectionalLight(0xffd27d, 2.2);
     keyLight.position.set(-5, 8, 5);
     scene.add(keyLight);
@@ -214,7 +263,11 @@ export default function SpatialHero({
     const carGroup = new THREE.Group();
     scene.add(carGroup);
 
-    // 1. SCULPTED LOWER SUV CHASSIS + BELTLINE SHOULDER
+    // Sprung Chassis Group (Raises/Lowers with Air Suspension)
+    const chassisGroup = new THREE.Group();
+    carGroup.add(chassisGroup);
+
+    // 1. SCULPTED LOWER SUV CHASSIS
     const lowerShape = new THREE.Shape();
     lowerShape.moveTo(-2.18, 0.36);
     lowerShape.lineTo(-2.28, 0.56);
@@ -236,7 +289,7 @@ export default function SpatialHero({
     lowerGeo.translate(0, 0, -0.78);
 
     const bodyShellMat = new THREE.MeshPhysicalMaterial({
-      color: 0xd4af37,
+      color: 0xc69749,
       transparent: true,
       opacity: 0.15,
       roughness: 0.2,
@@ -244,14 +297,14 @@ export default function SpatialHero({
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    carGroup.add(new THREE.Mesh(lowerGeo, bodyShellMat));
+    chassisGroup.add(new THREE.Mesh(lowerGeo, bodyShellMat));
 
     const bodyWireMat = new THREE.LineBasicMaterial({
       color: 0xe2ba72,
       transparent: true,
       opacity: 0.62,
     });
-    carGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(lowerGeo, 16), bodyWireMat));
+    chassisGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(lowerGeo, 16), bodyWireMat));
 
     // Articulated Front Hood Panel
     const hoodPivot = new THREE.Group();
@@ -266,9 +319,48 @@ export default function SpatialHero({
         bodyWireMat
       ).translateX(-0.52)
     );
-    carGroup.add(hoodPivot);
+    chassisGroup.add(hoodPivot);
 
-    // 2. DARK SMOKED CABIN GLASS + SOLID ROOF CAP + REAR SPOILER
+    // Articulated Left & Right Front Doors with Mirrors
+    const leftDoorPivot = new THREE.Group();
+    leftDoorPivot.position.set(-0.96, 0.72, 0.85);
+    const leftDoorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.06), bodyShellMat);
+    leftDoorPanel.position.set(0.48, 0, 0);
+    leftDoorPivot.add(leftDoorPanel);
+    leftDoorPivot.add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)),
+        bodyWireMat
+      ).translateX(0.48)
+    );
+    const leftMirror = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.1, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
+    );
+    leftMirror.position.set(0.08, 0.36, 0.08);
+    leftDoorPivot.add(leftMirror);
+    chassisGroup.add(leftDoorPivot);
+
+    const rightDoorPivot = new THREE.Group();
+    rightDoorPivot.position.set(-0.96, 0.72, -0.85);
+    const rightDoorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.06), bodyShellMat);
+    rightDoorPanel.position.set(0.48, 0, 0);
+    rightDoorPivot.add(rightDoorPanel);
+    rightDoorPivot.add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.56, 0.06)),
+        bodyWireMat
+      ).translateX(0.48)
+    );
+    const rightMirror = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.1, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
+    );
+    rightMirror.position.set(0.08, 0.36, -0.08);
+    rightDoorPivot.add(rightMirror);
+    chassisGroup.add(rightDoorPivot);
+
+    // 2. DARK SMOKED CABIN GLASS + ROOF CAP + SHARK-FIN ANTENNA + SPOILER + WIPERS
     const cabinShape = new THREE.Shape();
     cabinShape.moveTo(-1.06, 1.03);
     cabinShape.lineTo(-0.42, 1.62);
@@ -289,25 +381,63 @@ export default function SpatialHero({
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: 0x091311,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.34,
       roughness: 0.1,
       metalness: 0.9,
       depthWrite: false,
     });
-    carGroup.add(new THREE.Mesh(cabinGeo, glassMat));
-    carGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 18), bodyWireMat));
+    chassisGroup.add(new THREE.Mesh(cabinGeo, glassMat));
+    chassisGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 18), bodyWireMat));
 
     const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.05, 1.34), bodyShellMat);
     roofCap.position.set(0.58, 1.64, 0);
-    carGroup.add(roofCap);
+    chassisGroup.add(roofCap);
 
+    // Shark-Fin Roof Antenna
+    const antenna = new THREE.Mesh(
+      new THREE.ConeGeometry(0.07, 0.16, 4),
+      new THREE.MeshStandardMaterial({ color: 0x161a19, metalness: 0.7, roughness: 0.3 })
+    );
+    antenna.position.set(1.25, 1.72, 0);
+    antenna.rotation.z = -0.35;
+    chassisGroup.add(antenna);
+
+    // Rear Spoiler + Dual Chrome Exhaust Tips + Front Skid Plate
     const spoiler = new THREE.Mesh(
       new THREE.BoxGeometry(0.26, 0.05, 1.38),
       new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.8, roughness: 0.2 })
     );
     spoiler.position.set(1.66, 1.63, 0);
     spoiler.rotation.z = -0.12;
-    carGroup.add(spoiler);
+    chassisGroup.add(spoiler);
+
+    const skidPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.12, 0.96),
+      new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.85, roughness: 0.25 })
+    );
+    skidPlate.position.set(-2.22, 0.42, 0);
+    chassisGroup.add(skidPlate);
+
+    [-0.48, 0.48].forEach((zTip) => {
+      const tip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.95, roughness: 0.15 })
+      );
+      tip.rotation.z = Math.PI / 2;
+      tip.position.set(2.18, 0.37, zTip);
+      chassisGroup.add(tip);
+    });
+
+    // Windshield Wipers
+    [-0.25, 0.25].forEach((zWiper) => {
+      const wiper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.02, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x111514 })
+      );
+      wiper.position.set(-1.02, 1.07, zWiper);
+      wiper.rotation.y = 0.28;
+      chassisGroup.add(wiper);
+    });
 
     // Front Trapezoidal Grille + Gold Emblem
     const grille = new THREE.Mesh(
@@ -315,7 +445,7 @@ export default function SpatialHero({
       new THREE.MeshStandardMaterial({ color: 0x0e1312, metalness: 0.7, roughness: 0.35 })
     );
     grille.position.set(-2.28, 0.70, 0);
-    carGroup.add(grille);
+    chassisGroup.add(grille);
 
     const emblem = new THREE.Mesh(
       new THREE.TorusGeometry(0.075, 0.018, 10, 20),
@@ -323,20 +453,12 @@ export default function SpatialHero({
     );
     emblem.rotation.y = Math.PI / 2;
     emblem.position.set(-2.33, 0.78, 0);
-    carGroup.add(emblem);
+    chassisGroup.add(emblem);
 
-    [-0.92, 0.92].forEach((zMirror) => {
-      const mirror = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.11, 0.2),
-        new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
-      );
-      mirror.position.set(-0.92, 1.12, zMirror);
-      carGroup.add(mirror);
-    });
-
-    // LED Headlights + Volumetric Beams + Rear LED Taillights
+    // LED Headlights + Volumetric Beams + Hazard Signal Strips + Rear Taillights
     const headlightMats: THREE.MeshBasicMaterial[] = [];
     const taillightMats: THREE.MeshBasicMaterial[] = [];
+    const hazardMats: THREE.MeshBasicMaterial[] = [];
     const beamMeshes: THREE.Mesh[] = [];
 
     [-0.60, 0.60].forEach((zPos) => {
@@ -345,13 +467,26 @@ export default function SpatialHero({
         new THREE.MeshStandardMaterial({ color: 0xe2ba72, metalness: 0.85, roughness: 0.2 })
       );
       rail.position.set(0.56, 1.69, zPos * 0.96);
-      carGroup.add(rail);
+      chassisGroup.add(rail);
 
       const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff8e1 });
       headlightMats.push(hlMat);
       const headLight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.34), hlMat);
       headLight.position.set(-2.22, 0.89, zPos);
-      carGroup.add(headLight);
+      chassisGroup.add(headLight);
+
+      // Amber Front & Rear Hazard Strips
+      const hzFrontMat = new THREE.MeshBasicMaterial({ color: 0x3b280c });
+      hazardMats.push(hzFrontMat);
+      const hzFront = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.34), hzFrontMat);
+      hzFront.position.set(-2.22, 0.83, zPos);
+      chassisGroup.add(hzFront);
+
+      const hzRearMat = new THREE.MeshBasicMaterial({ color: 0x3b280c });
+      hazardMats.push(hzRearMat);
+      const hzRear = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.36), hzRearMat);
+      hzRear.position.set(2.21, 0.88, zPos);
+      chassisGroup.add(hzRear);
 
       const beamGeo = new THREE.ConeGeometry(0.52, 2.8, 24, 1, true);
       beamGeo.rotateZ(Math.PI / 2);
@@ -365,19 +500,19 @@ export default function SpatialHero({
       const beam = new THREE.Mesh(beamGeo, beamMat);
       beam.position.set(-3.62, 0.74, zPos);
       beam.rotation.z = 0.09;
-      carGroup.add(beam);
+      chassisGroup.add(beam);
       beamMeshes.push(beam);
 
       const tlMat = new THREE.MeshBasicMaterial({ color: 0xff3b1f });
       taillightMats.push(tlMat);
       const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.36), tlMat);
       tailLight.position.set(2.21, 0.95, zPos);
-      carGroup.add(tailLight);
+      chassisGroup.add(tailLight);
     });
 
     // 3. CABIN INTERIOR: DASHBOARD, INFOTAINMENT SCREEN, STEERING WHEEL & 4 BUCKET SEATS
     const interiorGroup = new THREE.Group();
-    carGroup.add(interiorGroup);
+    chassisGroup.add(interiorGroup);
 
     const dashMat = new THREE.MeshStandardMaterial({
       color: 0x1b2220,
@@ -392,7 +527,6 @@ export default function SpatialHero({
       roughness: 0.25,
     });
 
-    // Main Cockpit Dashboard + Center Console Armrest
     const dashBoard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 1.32), dashMat);
     dashBoard.position.set(-0.88, 0.95, 0);
     interiorGroup.add(dashBoard);
@@ -401,7 +535,6 @@ export default function SpatialHero({
     centerConsole.position.set(-0.22, 0.68, 0);
     interiorGroup.add(centerConsole);
 
-    // Glowing Digital Infotainment Display + Driver Gauge Cluster
     const infoScreen = new THREE.Mesh(
       new THREE.BoxGeometry(0.05, 0.14, 0.24),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
@@ -418,7 +551,6 @@ export default function SpatialHero({
     gaugeCluster.rotation.z = -0.2;
     interiorGroup.add(gaugeCluster);
 
-    // Steering Column & 3-Spoke Steering Wheel (Driver Side: z = +0.36)
     const steeringGroup = new THREE.Group();
     steeringGroup.position.set(-0.62, 1.06, 0.36);
     steeringGroup.rotation.z = -0.42;
@@ -441,7 +573,6 @@ export default function SpatialHero({
 
     interiorGroup.add(steeringGroup);
 
-    // 4 Sculpted Leather Bucket Seats + Headrests (2 Front, 2 Rear)
     const seatLeatherMat = new THREE.MeshStandardMaterial({
       color: 0x262e2b,
       roughness: 0.5,
@@ -449,28 +580,25 @@ export default function SpatialHero({
     });
 
     const seatCoords: [number, number][] = [
-      [-0.26, 0.36],  // Front Driver
-      [-0.26, -0.36], // Front Passenger
-      [0.64, 0.36],   // Rear Left
-      [0.64, -0.36],  // Rear Right
+      [-0.26, 0.36],
+      [-0.26, -0.36],
+      [0.64, 0.36],
+      [0.64, -0.36],
     ];
 
     seatCoords.forEach(([sx, sz]) => {
       const seat = new THREE.Group();
       seat.position.set(sx, 0.62, sz);
 
-      // Seat Cushion Base
       const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.38), seatLeatherMat);
       seat.add(cushion);
 
-      // Gold Piping Accent on Cushion
       const cushionEdge = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(0.425, 0.092, 0.385)),
         new THREE.LineBasicMaterial({ color: 0xc69749, transparent: true, opacity: 0.65 })
       );
       seat.add(cushionEdge);
 
-      // Reclined Backrest
       const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.36), seatLeatherMat);
       backrest.position.set(0.18, 0.25, 0);
       backrest.rotation.z = -0.22;
@@ -484,7 +612,6 @@ export default function SpatialHero({
       backrestEdge.rotation.copy(backrest.rotation);
       seat.add(backrestEdge);
 
-      // Headrest
       const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.2), trimGoldMat);
       headrest.position.set(0.24, 0.53, 0);
       headrest.rotation.z = -0.15;
@@ -493,9 +620,9 @@ export default function SpatialHero({
       interiorGroup.add(seat);
     });
 
-    // 4. INTERNAL SOLID MECHANICAL PARTS (Engine, Hybrid Battery, Driveshaft, Exhaust)
+    // 4. INTERNAL SOLID MECHANICAL PARTS
     const partsGroup = new THREE.Group();
-    carGroup.add(partsGroup);
+    chassisGroup.add(partsGroup);
 
     const engineMat = new THREE.MeshStandardMaterial({
       color: 0xff9d2e,
@@ -561,14 +688,13 @@ export default function SpatialHero({
       [1.42, 0.84],
     ];
 
+    const archMat = new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.78, roughness: 0.22 });
     const spinningWheels: THREE.Group[] = [];
+
     wheelPositions.forEach(([x, z]) => {
-      const arch = new THREE.Mesh(
-        new THREE.TorusGeometry(0.48, 0.058, 10, 24, Math.PI),
-        new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.78, roughness: 0.22 })
-      );
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.058, 10, 24, Math.PI), archMat);
       arch.position.set(x, 0.42, z > 0 ? 0.86 : -0.86);
-      carGroup.add(arch);
+      chassisGroup.add(arch);
 
       const wheelContainer = new THREE.Group();
       wheelContainer.position.set(x, 0.42, z);
@@ -641,7 +767,7 @@ export default function SpatialHero({
       );
       aeroGroup.add(tube);
     });
-    carGroup.add(aeroGroup);
+    chassisGroup.add(aeroGroup);
 
     // 360 Orbit Controls with Touch-Scroll Lock
     let isDragging = false;
@@ -696,9 +822,24 @@ export default function SpatialHero({
       carGroup.rotation.y = rotY;
       carGroup.rotation.x = rotX;
 
+      // Smooth Air Suspension Ride Height
+      const targetY =
+        rideHeightRef.current === 'offroad'
+          ? 0.09
+          : rideHeightRef.current === 'track'
+          ? -0.055
+          : 0;
+      chassisGroup.position.y += (targetY - chassisGroup.position.y) * 0.1;
+
+      // Smooth Hood & Door Articulation
       const targetHood = hoodOpenRef.current ? -0.58 : 0;
       hoodPivot.rotation.z += (targetHood - hoodPivot.rotation.z) * 0.12;
 
+      const targetDoor = doorsOpenRef.current ? 0.88 : 0;
+      leftDoorPivot.rotation.y += (-targetDoor - leftDoorPivot.rotation.y) * 0.12;
+      rightDoorPivot.rotation.y += (targetDoor - rightDoorPivot.rotation.y) * 0.12;
+
+      // Headlights & Taillights
       const hlActive = lightsOnRef.current;
       headlightMats.forEach((m) => m.color.setHex(hlActive ? 0xfff8e1 : 0x2c3330));
       taillightMats.forEach((m) => m.color.setHex(hlActive ? 0xff3b1f : 0x4a1612));
@@ -706,13 +847,21 @@ export default function SpatialHero({
         b.visible = hlActive;
       });
 
+      // Hazard Flashers (1.2 Hz Pulse)
+      const hzBlink = hazardsOnRef.current && Math.floor(Date.now() / 420) % 2 === 0;
+      hazardMats.forEach((m) => m.color.setHex(hzBlink ? 0xffa500 : 0x3b280c));
+
+      // Apply Selected Paint Swatch
+      const activePaint = paintRef.current;
       const currentMode = modeRef.current;
       const pulse = 0.55 + Math.sin(Date.now() * 0.004) * 0.2;
 
+      archMat.color.setHex(activePaint.num);
+
       if (currentMode === 'xray') {
-        bodyShellMat.color.setHex(0xd4af37);
-        bodyShellMat.opacity = 0.14;
-        bodyWireMat.color.setHex(0xe2ba72);
+        bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.opacity = 0.16;
+        bodyWireMat.color.setHex(activePaint.wire);
         bodyWireMat.opacity = 0.65;
         glassMat.opacity = 0.34;
         interiorGroup.visible = true;
@@ -720,22 +869,22 @@ export default function SpatialHero({
         aeroGroup.visible = false;
         engineMat.emissiveIntensity = pulse + (rpmRef.current / 8500) * 0.7;
       } else if (currentMode === 'aero') {
-        bodyShellMat.color.setHex(0x0ea5e9);
-        bodyShellMat.opacity = 0.22;
+        bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.opacity = 0.24;
         bodyWireMat.color.setHex(0x38bdf8);
-        bodyWireMat.opacity = 0.52;
+        bodyWireMat.opacity = 0.55;
         glassMat.opacity = 0.42;
         interiorGroup.visible = true;
         partsGroup.visible = true;
         aeroGroup.visible = true;
       } else {
-        bodyShellMat.color.setHex(0xc69749);
-        bodyShellMat.opacity = 0.92;
-        bodyWireMat.color.setHex(0xfaf8f3);
+        bodyShellMat.color.setHex(activePaint.num);
+        bodyShellMat.opacity = 0.94;
+        bodyWireMat.color.setHex(activePaint.wire);
         bodyWireMat.opacity = 0.35;
         glassMat.opacity = 0.55;
         interiorGroup.visible = true;
-        partsGroup.visible = hoodOpenRef.current;
+        partsGroup.visible = hoodOpenRef.current || doorsOpenRef.current;
         aeroGroup.visible = false;
       }
 
@@ -770,6 +919,8 @@ export default function SpatialHero({
       renderer.dispose();
     };
   }, []);
+
+  const currentSwatch = PAINT_SWATCHES[paintIdx] || PAINT_SWATCHES[0];
 
   return (
     <section className="relative overflow-hidden border-b border-[#C69749]/20 bg-[#080B0A] px-4 pb-12 pt-8 text-[#FAF8F3] sm:px-6">
@@ -843,11 +994,34 @@ export default function SpatialHero({
           />
           <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C69749]/40 bg-[#080B0A]/85 px-3 py-1.5 font-mono text-xs text-[#E2BA72]">
             <RotateCw className="h-3.5 w-3.5" />
-            <span>Drag 360° to Inspect RAV4 Cabin &amp; Internals</span>
+            <span>Drag 360° • {currentSwatch.name} PPF</span>
           </div>
         </div>
 
         <div className="mt-4 rounded-2xl border border-[#C69749]/30 bg-[#0E1412] p-4">
+          {/* Bespoke PPF & Paint Color Swatches */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#26302D] bg-[#0B0F0E] px-3 py-2">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-[#9FB0A8]">
+              PPF FINISH: <strong className="text-[#E2BA72]">{currentSwatch.name}</strong>
+            </span>
+            <div className="flex items-center gap-2">
+              {PAINT_SWATCHES.map((swatch, i) => (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  onClick={() => setPaintIdx(i)}
+                  aria-label={swatch.name}
+                  title={swatch.name}
+                  style={{ backgroundColor: swatch.hex }}
+                  className={`h-6 w-6 rounded-full border-2 transition ${
+                    paintIdx === i ? 'scale-110 border-[#FAF8F3] ring-2 ring-[#E2BA72]/60' : 'border-white/25'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Primary Shader Mode Switcher */}
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
@@ -884,6 +1058,7 @@ export default function SpatialHero({
             </button>
           </div>
 
+          {/* Hardware Controls Row 1: Lights, Horn, Open Hood */}
           <div className="mt-2.5 grid grid-cols-3 gap-2">
             <button
               type="button"
@@ -918,6 +1093,44 @@ export default function SpatialHero({
             >
               <Wrench className="h-3.5 w-3.5" />
               <span>{hoodOpen ? 'Close Hood' : 'Open Hood'}</span>
+            </button>
+          </div>
+
+          {/* Hardware Controls Row 2: Open Doors, Hazards, Air Suspension */}
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setDoorsOpen((v) => !v)}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                doorsOpen
+                  ? 'border-[#34D399] bg-[#0F241D] text-[#34D399]'
+                  : 'border-[#26302D] bg-[#111715] text-[#C7D4CD]'
+              }`}
+            >
+              <DoorOpen className="h-3.5 w-3.5" />
+              <span>{doorsOpen ? 'Close Doors' : 'Open Doors'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHazardsOn((v) => !v)}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                hazardsOn
+                  ? 'border-[#F59E0B] bg-[#241A0E] text-[#FBBF24]'
+                  : 'border-[#26302D] bg-[#111715] text-[#C7D4CD]'
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>{hazardsOn ? 'Hazards ON' : 'Hazards'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleRideHeight}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#26302D] bg-[#111715] px-3 py-2 text-xs font-semibold text-[#E2BA72] transition hover:border-[#C69749]"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span className="capitalize">{rideHeight} Stance</span>
             </button>
           </div>
 
