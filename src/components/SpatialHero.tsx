@@ -20,10 +20,15 @@ export interface ShopSettings {
 export default function SpatialHero({
   settings,
   cities = 'LONDON • NEW YORK • DUBAI',
+  activeZone,
+  onSelectZone,
 }: {
   settings?: ShopSettings;
   cities?: string;
+  activeZone?: string;
+  onSelectZone?: (zone: string) => void;
 }) {
+
   const displayCities = settings?.city ? settings.city.toUpperCase() : cities;
   const displayTitle = settings?.tagline || 'Where Mechanical Mastery Meets Digital Precision';
   const displaySub =
