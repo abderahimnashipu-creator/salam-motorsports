@@ -6,13 +6,27 @@ import { Volume2, VolumeX, RotateCw, ArrowRight } from 'lucide-react';
 
 type ViewMode = 'xray' | 'aero' | 'paint';
 
+export interface ShopSettings {
+  shop_name: string;
+  tagline: string;
+  subheadline: string;
+  whatsapp_number: string;
+  currency_symbol: string;
+  primary_color?: string;
+}
+
 export default function SpatialHero({
-  shopName = 'SALAM MOTORSPORTS',
+  settings,
   cities = 'LONDON • NEW YORK • DUBAI',
 }: {
-  shopName?: string;
+  settings?: ShopSettings;
   cities?: string;
 }) {
+  const displayTitle = settings?.tagline || 'Where Mechanical Mastery Meets Digital Precision';
+  const displaySub =
+    settings?.subheadline ||
+    'Interactive 3D RAV4 AWD X-Ray diagnostics, laser-scanned PPF aero protection, and bespoke hybrid powertrain calibration for collectors across London, New York, and Dubai.';
+
   const mountRef = useRef<HTMLDivElement>(null);
   const modeRef = useRef<ViewMode>('xray');
   const rpmRef = useRef<number>(3800);
@@ -39,7 +53,9 @@ export default function SpatialHero({
 
   const toggleAudio = () => {
     if (!audioOn) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -95,7 +111,6 @@ export default function SpatialHero({
     rimLight.position.set(-5, 4, -5);
     scene.add(rimLight);
 
-    // Ground telemetry grid
     const grid = new THREE.GridHelper(10, 22, 0xc69749, 0x1d2b28);
     grid.position.y = 0;
     scene.add(grid);
@@ -103,17 +118,17 @@ export default function SpatialHero({
     const carGroup = new THREE.Group();
     scene.add(carGroup);
 
-    // 1. OUTER 3D TOYOTA RAV4 SUV BODY SHELL (Custom Sculpted Profile)
+    // 1. OUTER 3D TOYOTA RAV4 SUV BODY SHELL
     const rav4Shape = new THREE.Shape();
-    rav4Shape.moveTo(-2.15, 0.42); // Front bumper bottom
-    rav4Shape.lineTo(-2.22, 0.78); // Front grille
-    rav4Shape.lineTo(-2.05, 0.96); // Front hood edge
-    rav4Shape.lineTo(-1.05, 1.05); // Base of windshield
-    rav4Shape.lineTo(-0.42, 1.62); // Roofline front
-    rav4Shape.lineTo(1.58, 1.60);  // Roofline rear SUV
-    rav4Shape.lineTo(2.08, 1.04);  // Rear hatch glass
-    rav4Shape.lineTo(2.18, 0.82);  // Rear tailgate
-    rav4Shape.lineTo(2.12, 0.42);  // Rear bumper bottom
+    rav4Shape.moveTo(-2.15, 0.42);
+    rav4Shape.lineTo(-2.22, 0.78);
+    rav4Shape.lineTo(-2.05, 0.96);
+    rav4Shape.lineTo(-1.05, 1.05);
+    rav4Shape.lineTo(-0.42, 1.62);
+    rav4Shape.lineTo(1.58, 1.60);
+    rav4Shape.lineTo(2.08, 1.04);
+    rav4Shape.lineTo(2.18, 0.82);
+    rav4Shape.lineTo(2.12, 0.42);
     rav4Shape.lineTo(-2.15, 0.42);
 
     const extrudeSettings = {
@@ -148,7 +163,6 @@ export default function SpatialHero({
     const bodyWire = new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 18), bodyWireMat);
     carGroup.add(bodyWire);
 
-    // SUV Roof Rails
     [-0.64, 0.64].forEach((zPos) => {
       const rail = new THREE.Mesh(
         new THREE.BoxGeometry(1.75, 0.05, 0.05),
@@ -158,7 +172,6 @@ export default function SpatialHero({
       carGroup.add(rail);
     });
 
-    // Front LED Headlights & Rear Taillights
     [-0.62, 0.62].forEach((zPos) => {
       const headLight = new THREE.Mesh(
         new THREE.BoxGeometry(0.12, 0.1, 0.28),
@@ -175,11 +188,10 @@ export default function SpatialHero({
       carGroup.add(tailLight);
     });
 
-    // 2. INTERNAL SOLID 3D MECHANICAL PARTS (Visible Inside X-Ray Shell)
+    // 2. INTERNAL SOLID 3D MECHANICAL PARTS
     const partsGroup = new THREE.Group();
     carGroup.add(partsGroup);
 
-    // 2.5L Dynamic Force Hybrid Engine Block (Front Bay)
     const engineMat = new THREE.MeshStandardMaterial({
       color: 0xff9d2e,
       emissive: 0xb85d00,
@@ -191,18 +203,20 @@ export default function SpatialHero({
     engineBlock.position.set(-1.45, 0.72, 0);
     partsGroup.add(engineBlock);
 
-    // Cylinder Head / Intake Manifold Ribs
     for (let i = 0; i < 4; i++) {
       const cyl = new THREE.Mesh(
         new THREE.CylinderGeometry(0.06, 0.06, 0.48, 12),
-        new THREE.MeshStandardMaterial({ color: 0xffe099, emissive: 0xc69749, emissiveIntensity: 0.6 })
+        new THREE.MeshStandardMaterial({
+          color: 0xffe099,
+          emissive: 0xc69749,
+          emissiveIntensity: 0.6,
+        })
       );
       cyl.rotation.z = Math.PI / 2;
       cyl.position.set(-1.45, 0.96, -0.22 + i * 0.145);
       partsGroup.add(cyl);
     }
 
-    // Underfloor Hybrid Battery Pack (Emerald / Cyan Core)
     const batteryMat = new THREE.MeshStandardMaterial({
       color: 0x10b981,
       emissive: 0x059669,
@@ -214,7 +228,6 @@ export default function SpatialHero({
     batteryPack.position.set(0.15, 0.44, 0);
     partsGroup.add(batteryPack);
 
-    // AWD Center Driveshaft + Front & Rear Axles
     const shaftMat = new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
       emissive: 0x92400e,
@@ -234,7 +247,6 @@ export default function SpatialHero({
       partsGroup.add(axle);
     });
 
-    // Dual Exhaust System
     const exhaustMat = new THREE.MeshStandardMaterial({
       color: 0xff6b35,
       emissive: 0x9a3412,
@@ -247,7 +259,6 @@ export default function SpatialHero({
       partsGroup.add(pipe);
     });
 
-    // 4 SUV Wheels + Glowing Brake Rotors & Suspension Springs
     const wheelPositions: [number, number][] = [
       [-1.38, -0.84],
       [-1.38, 0.84],
@@ -260,7 +271,6 @@ export default function SpatialHero({
       const wGroup = new THREE.Group();
       wGroup.position.set(x, 0.42, z);
 
-      // Tire Wireframe
       const tireGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24);
       tireGeo.rotateX(Math.PI / 2);
       const tireWire = new THREE.LineSegments(
@@ -269,7 +279,6 @@ export default function SpatialHero({
       );
       wGroup.add(tireWire);
 
-      // Solid Glowing Brake Rotor Inside Wheel
       const rotorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.08, 20);
       rotorGeo.rotateX(Math.PI / 2);
       const rotor = new THREE.Mesh(
@@ -282,10 +291,13 @@ export default function SpatialHero({
       );
       wGroup.add(rotor);
 
-      // Coilover Suspension Strut
       const strut = new THREE.Mesh(
         new THREE.CylinderGeometry(0.055, 0.055, 0.48, 12),
-        new THREE.MeshStandardMaterial({ color: 0xe2ba72, emissive: 0x78350f, emissiveIntensity: 0.5 })
+        new THREE.MeshStandardMaterial({
+          color: 0xe2ba72,
+          emissive: 0x78350f,
+          emissiveIntensity: 0.5,
+        })
       );
       strut.position.set(0, 0.34, z > 0 ? -0.14 : 0.14);
       wGroup.add(strut);
@@ -294,7 +306,6 @@ export default function SpatialHero({
       wheels.push(wGroup);
     });
 
-    // Aero Flow Streamlines (Visible in Aero Mode)
     const aeroGroup = new THREE.Group();
     aeroGroup.visible = false;
     [-0.45, 0, 0.45].forEach((zLane) => {
@@ -313,7 +324,6 @@ export default function SpatialHero({
     });
     carGroup.add(aeroGroup);
 
-    // Touch & Mouse 360 Orbit Controls
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
@@ -382,7 +392,6 @@ export default function SpatialHero({
         partsGroup.visible = true;
         aeroGroup.visible = true;
       } else {
-        // Paint Thickness / Ceramic PPF Solid Shell Mode
         bodyShellMat.color.setHex(0xc69749);
         bodyShellMat.opacity = 0.78;
         bodyWireMat.color.setHex(0xfaf8f3);
@@ -391,7 +400,6 @@ export default function SpatialHero({
         aeroGroup.visible = false;
       }
 
-      // Spin brake rotors with RPM
       const spinSpeed = 0.01 + (rpmRef.current / 8500) * 0.12;
       wheels.forEach((w) => {
         w.rotation.z -= spinSpeed;
@@ -431,13 +439,12 @@ export default function SpatialHero({
           {cities}
         </p>
         <h1 className="mt-3 font-serif text-4xl font-bold leading-tight text-[#FAF8F3] sm:text-6xl">
-          Where Mechanical Mastery Meets Digital Precision
+          {displayTitle}
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#C7D4CD] sm:text-base">
-          Interactive 3D RAV4 AWD X-Ray diagnostics, laser-scanned PPF aero protection, and bespoke hybrid powertrain calibration for collectors across London, New York, and Dubai.
+          {displaySub}
         </p>
 
-        {/* Telemetry Badges */}
         <div className="mt-6 grid grid-cols-2 gap-3 text-start sm:grid-cols-4">
           <div className="rounded-xl border border-[#C69749]/30 bg-[#0E1412]/90 p-3">
             <div className="text-xs font-semibold text-[#FAF8F3]">2.5L Dynamic Force</div>
@@ -457,16 +464,17 @@ export default function SpatialHero({
           </div>
         </div>
 
-        {/* True 3D Interactive Viewport */}
         <div className="relative mt-5 overflow-hidden rounded-2xl border border-[#C69749]/35 bg-[#070A09]">
-          <div ref={mountRef} className="h-[320px] w-full cursor-grab active:cursor-grabbing sm:h-[380px]" />
+          <div
+            ref={mountRef}
+            className="h-[320px] w-full cursor-grab active:cursor-grabbing sm:h-[380px]"
+          />
           <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C69749]/40 bg-[#080B0A]/85 px-3 py-1.5 font-mono text-xs text-[#E2BA72]">
             <RotateCw className="h-3.5 w-3.5" />
             <span>Drag 360° to Inspect RAV4 3D Internals</span>
           </div>
         </div>
 
-        {/* Interactive Mode Switcher + Acoustic Throttle */}
         <div className="mt-4 rounded-2xl border border-[#C69749]/30 bg-[#0E1412] p-4">
           <div className="grid grid-cols-3 gap-2">
             <button
