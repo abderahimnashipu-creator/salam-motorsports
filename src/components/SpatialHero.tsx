@@ -7,7 +7,6 @@ import { Volume2, VolumeX, RotateCw, ArrowRight } from 'lucide-react';
 type ViewMode = 'xray' | 'aero' | 'paint';
 
 export interface ShopSettings {
-export interface ShopSettings {
   shop_name: string;
   city: string;
   currency: string;
