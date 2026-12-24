@@ -28,7 +28,6 @@ export default function SpatialHero({
   activeZone?: string;
   onSelectZone?: (zone: string) => void;
 }) {
-
   const displayCities = settings?.city ? settings.city.toUpperCase() : cities;
   const displayTitle = settings?.tagline || 'Where Mechanical Mastery Meets Digital Precision';
   const displaySub =
@@ -44,8 +43,11 @@ export default function SpatialHero({
   const [audioOn, setAudioOn] = useState<boolean>(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscRef = useRef<OscillatorNode | null>(null);
-  const gainRef = useRef<GainNode | null>(null);
+  const subOscRef = useRef<OscillatorNode | null>(null);
+  const mainOscRef = useRef<OscillatorNode | null>(null);
+  const turboOscRef = useRef<OscillatorNode | null>(null);
+  const filterRef = useRef<BiquadFilterNode | null>(null);
+  const turboGainRef = useRef<GainNode | null>(null);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -53,9 +55,15 @@ export default function SpatialHero({
 
   useEffect(() => {
     rpmRef.current = rpm;
-    if (oscRef.current && audioCtxRef.current) {
-      const freq = 38 + (rpm / 8500) * 165;
-      oscRef.current.frequency.setTargetAtTime(freq, audioCtxRef.current.currentTime, 0.06);
+    const ctx = audioCtxRef.current;
+    if (ctx && subOscRef.current && mainOscRef.current && filterRef.current && turboOscRef.current && turboGainRef.current) {
+      const ratio = (rpm - 1000) / 7500;
+      const baseHz = 28 + ratio * 95;
+      subOscRef.current.frequency.setTargetAtTime(baseHz, ctx.currentTime, 0.05);
+      mainOscRef.current.frequency.setTargetAtTime(baseHz * 2, ctx.currentTime, 0.05);
+      filterRef.current.frequency.setTargetAtTime(140 + ratio * 780, ctx.currentTime, 0.06);
+      turboOscRef.current.frequency.setTargetAtTime(900 + ratio * 2600, ctx.currentTime, 0.08);
+      turboGainRef.current.gain.setTargetAtTime(ratio > 0.35 ? (ratio - 0.35) * 0.014 : 0.0005, ctx.currentTime, 0.08);
     }
   }, [rpm]);
 
@@ -65,22 +73,62 @@ export default function SpatialHero({
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.value = 38 + (rpm / 8500) * 165;
-      gain.gain.value = 0.045;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
+      const ratio = (rpm - 1000) / 7500;
+      const baseHz = 28 + ratio * 95;
+
+      // Deep engine block rumble
+      const subOsc = ctx.createOscillator();
+      subOsc.type = 'triangle';
+      subOsc.frequency.value = baseHz;
+
+      // Firing-order harmonic
+      const mainOsc = ctx.createOscillator();
+      mainOsc.type = 'sawtooth';
+      mainOsc.frequency.value = baseHz * 2;
+
+      // Warm exhaust low-pass filter
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 140 + ratio * 780;
+      filter.Q.value = 3.2;
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 0.09;
+
+      // Subtle high-RPM induction/turbo whine
+      const turboOsc = ctx.createOscillator();
+      turboOsc.type = 'sine';
+      turboOsc.frequency.value = 900 + ratio * 2600;
+      const turboGain = ctx.createGain();
+      turboGain.gain.value = ratio > 0.35 ? (ratio - 0.35) * 0.014 : 0.0005;
+
+      subOsc.connect(filter);
+      mainOsc.connect(filter);
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      turboOsc.connect(turboGain);
+      turboGain.connect(ctx.destination);
+
+      subOsc.start();
+      mainOsc.start();
+      turboOsc.start();
+
       audioCtxRef.current = ctx;
-      oscRef.current = osc;
-      gainRef.current = gain;
+      subOscRef.current = subOsc;
+      mainOscRef.current = mainOsc;
+      filterRef.current = filter;
+      turboOscRef.current = turboOsc;
+      turboGainRef.current = turboGain;
       setAudioOn(true);
     } else {
-      oscRef.current?.stop();
+      subOscRef.current?.stop();
+      mainOscRef.current?.stop();
+      turboOscRef.current?.stop();
       audioCtxRef.current?.close();
-      oscRef.current = null;
+      subOscRef.current = null;
+      mainOscRef.current = null;
+      turboOscRef.current = null;
       audioCtxRef.current = null;
       setAudioOn(false);
     }
@@ -94,9 +142,9 @@ export default function SpatialHero({
     const height = container.clientHeight || 340;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    camera.position.set(4.6, 2.1, 5.1);
-    camera.lookAt(0, 0.65, 0);
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+    camera.position.set(4.5, 2.0, 5.0);
+    camera.lookAt(0, 0.68, 0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -108,165 +156,198 @@ export default function SpatialHero({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.9);
-    scene.add(ambient);
-
-    const keyLight = new THREE.DirectionalLight(0xffd27d, 1.8);
+    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xffd27d, 2.0);
     keyLight.position.set(5, 8, 5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
     rimLight.position.set(-5, 4, -5);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(10, 22, 0xc69749, 0x1d2b28);
-    grid.position.y = 0;
+    const grid = new THREE.GridHelper(10, 22, 0xc69749, 0x1a2623);
     scene.add(grid);
 
     const carGroup = new THREE.Group();
     scene.add(carGroup);
 
-    // 1. OUTER 3D TOYOTA RAV4 SUV BODY SHELL
-    const rav4Shape = new THREE.Shape();
-    rav4Shape.moveTo(-2.15, 0.42);
-    rav4Shape.lineTo(-2.22, 0.78);
-    rav4Shape.lineTo(-2.05, 0.96);
-    rav4Shape.lineTo(-1.05, 1.05);
-    rav4Shape.lineTo(-0.42, 1.62);
-    rav4Shape.lineTo(1.58, 1.60);
-    rav4Shape.lineTo(2.08, 1.04);
-    rav4Shape.lineTo(2.18, 0.82);
-    rav4Shape.lineTo(2.12, 0.42);
-    rav4Shape.lineTo(-2.15, 0.42);
+    // 1. SCULPTED LOWER SUV BODY + FRONT BUMPER FASCIA
+    const lowerShape = new THREE.Shape();
+    lowerShape.moveTo(-2.16, 0.38);
+    lowerShape.lineTo(-2.25, 0.62);
+    lowerShape.lineTo(-2.18, 0.92);
+    lowerShape.lineTo(-1.08, 1.04);
+    lowerShape.lineTo(2.08, 1.04);
+    lowerShape.lineTo(2.20, 0.78);
+    lowerShape.lineTo(2.14, 0.38);
+    lowerShape.lineTo(-2.16, 0.38);
 
-    const extrudeSettings = {
+    const lowerGeo = new THREE.ExtrudeGeometry(lowerShape, {
       steps: 2,
-      depth: 1.56,
+      depth: 1.54,
       bevelEnabled: true,
       bevelThickness: 0.14,
       bevelSize: 0.08,
-      bevelSegments: 3,
-    };
-
-    const bodyGeo = new THREE.ExtrudeGeometry(rav4Shape, extrudeSettings);
-    bodyGeo.translate(0, 0, -0.78);
+      bevelSegments: 4,
+    });
+    lowerGeo.translate(0, 0, -0.77);
 
     const bodyShellMat = new THREE.MeshPhysicalMaterial({
       color: 0xd4af37,
       transparent: true,
       opacity: 0.16,
-      roughness: 0.25,
-      metalness: 0.6,
+      roughness: 0.22,
+      metalness: 0.65,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const bodyMesh = new THREE.Mesh(bodyGeo, bodyShellMat);
-    carGroup.add(bodyMesh);
+    carGroup.add(new THREE.Mesh(lowerGeo, bodyShellMat));
 
     const bodyWireMat = new THREE.LineBasicMaterial({
       color: 0xe2ba72,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.6,
     });
-    const bodyWire = new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 18), bodyWireMat);
-    carGroup.add(bodyWire);
+    carGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(lowerGeo, 16), bodyWireMat));
 
-    [-0.64, 0.64].forEach((zPos) => {
+    // 2. DARK SMOKED CABIN GREENHOUSE + WINDSHIELD + ROOF
+    const cabinShape = new THREE.Shape();
+    cabinShape.moveTo(-1.05, 1.03);
+    cabinShape.lineTo(-0.42, 1.62);
+    cabinShape.lineTo(1.56, 1.60);
+    cabinShape.lineTo(2.06, 1.03);
+    cabinShape.lineTo(-1.05, 1.03);
+
+    const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, {
+      steps: 1,
+      depth: 1.32,
+      bevelEnabled: true,
+      bevelThickness: 0.1,
+      bevelSize: 0.06,
+      bevelSegments: 3,
+    });
+    cabinGeo.translate(0, 0, -0.66);
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0b1917,
+      transparent: true,
+      opacity: 0.52,
+      roughness: 0.12,
+      metalness: 0.85,
+      depthWrite: false,
+    });
+    carGroup.add(new THREE.Mesh(cabinGeo, glassMat));
+    carGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 18), bodyWireMat));
+
+    // Front Honeycomb Grille + Chrome Surround
+    const grille = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.34, 0.96),
+      new THREE.MeshStandardMaterial({ color: 0x111615, metalness: 0.7, roughness: 0.35 })
+    );
+    grille.position.set(-2.26, 0.72, 0);
+    carGroup.add(grille);
+
+    const grilleFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.09, 0.36, 0.98)),
+      new THREE.LineBasicMaterial({ color: 0xe2ba72 })
+    );
+    grilleFrame.position.set(-2.26, 0.72, 0);
+    carGroup.add(grilleFrame);
+
+    // Side Mirrors + Roof Rails + LED Headlights/Taillights
+    [-0.92, 0.92].forEach((zMirror) => {
+      const mirror = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.11, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.7, roughness: 0.25 })
+      );
+      mirror.position.set(-0.92, 1.12, zMirror);
+      carGroup.add(mirror);
+    });
+
+    [-0.58, 0.58].forEach((zRail) => {
       const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(1.75, 0.05, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xe2ba72, metalness: 0.8, roughness: 0.2 })
+        new THREE.BoxGeometry(1.72, 0.045, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0xe2ba72, metalness: 0.85, roughness: 0.2 })
       );
-      rail.position.set(0.58, 1.69, zPos);
+      rail.position.set(0.56, 1.69, zRail);
       carGroup.add(rail);
-    });
 
-    [-0.62, 0.62].forEach((zPos) => {
       const headLight = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 0.1, 0.28),
-        new THREE.MeshBasicMaterial({ color: 0xfff3d1 })
+        new THREE.BoxGeometry(0.14, 0.08, 0.32),
+        new THREE.MeshBasicMaterial({ color: 0xfff5d6 })
       );
-      headLight.position.set(-2.18, 0.88, zPos);
+      headLight.position.set(-2.21, 0.89, zRail * 1.05);
       carGroup.add(headLight);
 
       const tailLight = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.14, 0.32),
-        new THREE.MeshBasicMaterial({ color: 0xff4d2d })
+        new THREE.BoxGeometry(0.1, 0.12, 0.34),
+        new THREE.MeshBasicMaterial({ color: 0xff3b1f })
       );
-      tailLight.position.set(2.16, 0.96, zPos);
+      tailLight.position.set(2.19, 0.95, zRail * 1.05);
       carGroup.add(tailLight);
     });
 
-    // 2. INTERNAL SOLID 3D MECHANICAL PARTS
+    // 3. INTERNAL SOLID MECHANICAL PARTS
     const partsGroup = new THREE.Group();
     carGroup.add(partsGroup);
 
     const engineMat = new THREE.MeshStandardMaterial({
       color: 0xff9d2e,
       emissive: 0xb85d00,
-      emissiveIntensity: 0.75,
+      emissiveIntensity: 0.8,
       metalness: 0.7,
       roughness: 0.25,
     });
-    const engineBlock = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.46, 0.68), engineMat);
-    engineBlock.position.set(-1.45, 0.72, 0);
+    const engineBlock = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.66), engineMat);
+    engineBlock.position.set(-1.46, 0.72, 0);
     partsGroup.add(engineBlock);
 
     for (let i = 0; i < 4; i++) {
       const cyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.06, 0.48, 12),
-        new THREE.MeshStandardMaterial({
-          color: 0xffe099,
-          emissive: 0xc69749,
-          emissiveIntensity: 0.6,
-        })
+        new THREE.CylinderGeometry(0.055, 0.055, 0.46, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffe4a3, emissive: 0xc69749, emissiveIntensity: 0.65 })
       );
       cyl.rotation.z = Math.PI / 2;
-      cyl.position.set(-1.45, 0.96, -0.22 + i * 0.145);
+      cyl.position.set(-1.46, 0.95, -0.21 + i * 0.14);
       partsGroup.add(cyl);
     }
 
-    const batteryMat = new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x059669,
-      emissiveIntensity: 0.65,
-      metalness: 0.5,
-      roughness: 0.3,
-    });
-    const batteryPack = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 1.05), batteryMat);
-    batteryPack.position.set(0.15, 0.44, 0);
+    const batteryPack = new THREE.Mesh(
+      new THREE.BoxGeometry(1.42, 0.14, 1.02),
+      new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.7,
+        metalness: 0.5,
+        roughness: 0.3,
+      })
+    );
+    batteryPack.position.set(0.14, 0.44, 0);
     partsGroup.add(batteryPack);
 
     const shaftMat = new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
       emissive: 0x92400e,
-      emissiveIntensity: 0.5,
+      emissiveIntensity: 0.55,
       metalness: 0.85,
       roughness: 0.2,
     });
-    const driveShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.85, 16), shaftMat);
+    const driveShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 2.8, 16), shaftMat);
     driveShaft.rotation.z = Math.PI / 2;
-    driveShaft.position.set(0.05, 0.42, 0);
+    driveShaft.position.set(0.04, 0.42, 0);
     partsGroup.add(driveShaft);
 
-    [-1.38, 1.42].forEach((xAxle) => {
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.72, 16), shaftMat);
-      axle.rotation.x = Math.PI / 2;
-      axle.position.set(xAxle, 0.42, 0);
-      partsGroup.add(axle);
-    });
-
-    const exhaustMat = new THREE.MeshStandardMaterial({
-      color: 0xff6b35,
-      emissive: 0x9a3412,
-      emissiveIntensity: 0.6,
-    });
-    [-0.26, 0.26].forEach((zPipe) => {
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 3.3, 12), exhaustMat);
+    [-0.25, 0.25].forEach((zPipe) => {
+      const pipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 3.25, 12),
+        new THREE.MeshStandardMaterial({ color: 0xff6b35, emissive: 0x9a3412, emissiveIntensity: 0.65 })
+      );
       pipe.rotation.z = Math.PI / 2;
       pipe.position.set(0.45, 0.34, zPipe);
       partsGroup.add(pipe);
     });
 
+    // 4. SCULPTED FENDER ARCHES + 10-SPOKE ALLOY RIMS + RED BRAKE CALIPERS
     const wheelPositions: [number, number][] = [
       [-1.38, -0.84],
       [-1.38, 0.84],
@@ -274,46 +355,76 @@ export default function SpatialHero({
       [1.42, 0.84],
     ];
 
-    const wheels: THREE.Group[] = [];
+    const spinningWheels: THREE.Group[] = [];
     wheelPositions.forEach(([x, z]) => {
-      const wGroup = new THREE.Group();
-      wGroup.position.set(x, 0.42, z);
-
-      const tireGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24);
-      tireGeo.rotateX(Math.PI / 2);
-      const tireWire = new THREE.LineSegments(
-        new THREE.EdgesGeometry(tireGeo, 15),
-        new THREE.LineBasicMaterial({ color: 0xc69749, transparent: true, opacity: 0.6 })
+      // Sculpted Wheel Arch Flare on Body
+      const archGeo = new THREE.TorusGeometry(0.47, 0.055, 10, 24, Math.PI);
+      const arch = new THREE.Mesh(
+        archGeo,
+        new THREE.MeshStandardMaterial({ color: 0xc69749, metalness: 0.75, roughness: 0.25 })
       );
-      wGroup.add(tireWire);
+      arch.position.set(x, 0.42, z > 0 ? 0.86 : -0.86);
+      carGroup.add(arch);
 
-      const rotorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.08, 20);
+      const wheelContainer = new THREE.Group();
+      wheelContainer.position.set(x, 0.42, z);
+
+      // Fixed Red Brake Caliper + Coilover Strut
+      const caliper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.16, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.6 })
+      );
+      caliper.position.set(0.16, 0.1, z > 0 ? 0.03 : -0.03);
+      wheelContainer.add(caliper);
+
+      const strut = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 0.46, 12),
+        new THREE.MeshStandardMaterial({ color: 0xe2ba72, emissive: 0x78350f, emissiveIntensity: 0.55 })
+      );
+      strut.position.set(0, 0.34, z > 0 ? -0.14 : 0.14);
+      wheelContainer.add(strut);
+
+      // Rotating Tire + 10-Spoke Alloy Rim + Brake Rotor
+      const spinGroup = new THREE.Group();
+
+      const tireGeo = new THREE.TorusGeometry(0.35, 0.095, 14, 28);
+      const tire = new THREE.Mesh(
+        tireGeo,
+        new THREE.MeshStandardMaterial({ color: 0x161a19, roughness: 0.75, metalness: 0.15 })
+      );
+      spinGroup.add(tire);
+
+      const rimRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.25, 0.022, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe2ba72, metalness: 0.9, roughness: 0.18 })
+      );
+      rimRing.position.z = z > 0 ? 0.07 : -0.07;
+      spinGroup.add(rimRing);
+
+      for (let s = 0; s < 5; s++) {
+        const spoke = new THREE.Mesh(
+          new THREE.BoxGeometry(0.48, 0.026, 0.025),
+          new THREE.MeshStandardMaterial({ color: 0xf3d494, metalness: 0.9, roughness: 0.2 })
+        );
+        spoke.rotation.z = (s * Math.PI) / 5;
+        spoke.position.z = z > 0 ? 0.065 : -0.065;
+        spinGroup.add(spoke);
+      }
+
+      const rotorGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.05, 20);
       rotorGeo.rotateX(Math.PI / 2);
       const rotor = new THREE.Mesh(
         rotorGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0xff7b29,
-          emissive: 0xc2410c,
-          emissiveIntensity: 0.8,
-        })
+        new THREE.MeshStandardMaterial({ color: 0xff7b29, emissive: 0xc2410c, emissiveIntensity: 0.75 })
       );
-      wGroup.add(rotor);
+      spinGroup.add(rotor);
 
-      const strut = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, 0.48, 12),
-        new THREE.MeshStandardMaterial({
-          color: 0xe2ba72,
-          emissive: 0x78350f,
-          emissiveIntensity: 0.5,
-        })
-      );
-      strut.position.set(0, 0.34, z > 0 ? -0.14 : 0.14);
-      wGroup.add(strut);
-
-      carGroup.add(wGroup);
-      wheels.push(wGroup);
+      wheelContainer.add(spinGroup);
+      carGroup.add(wheelContainer);
+      spinningWheels.push(spinGroup);
     });
 
+    // Aero Streamlines
     const aeroGroup = new THREE.Group();
     aeroGroup.visible = false;
     [-0.45, 0, 0.45].forEach((zLane) => {
@@ -332,6 +443,7 @@ export default function SpatialHero({
     });
     carGroup.add(aeroGroup);
 
+    // 360 Orbit Controls with Touch-Scroll Prevention
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
@@ -345,8 +457,8 @@ export default function SpatialHero({
     };
     const onMove = (clientX: number, clientY: number) => {
       if (!isDragging) return;
-      rotY += (clientX - prevX) * 0.01;
-      rotX = Math.max(-0.25, Math.min(0.45, rotX + (clientY - prevY) * 0.006));
+      rotY += (clientX - prevX) * 0.011;
+      rotX = Math.max(-0.22, Math.min(0.42, rotX + (clientY - prevY) * 0.006));
       prevX = clientX;
       prevY = clientY;
     };
@@ -358,17 +470,20 @@ export default function SpatialHero({
     const handleMouseDown = (e: MouseEvent) => onDown(e.clientX, e.clientY);
     const handleMouseMove = (e: MouseEvent) => onMove(e.clientX, e.clientY);
     const handleTouchStart = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
       if (e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY);
     };
     const handleTouchMove = (e: TouchEvent) => {
+      if (!isDragging) return;
+      if (e.cancelable) e.preventDefault();
       if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
     };
 
     dom.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', onUp);
-    dom.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    dom.addEventListener('touchstart', handleTouchStart, { passive: false });
+    dom.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', onUp);
 
     let frameId = 0;
@@ -376,7 +491,7 @@ export default function SpatialHero({
       frameId = requestAnimationFrame(animate);
 
       if (!isDragging) {
-        rotY += 0.0045;
+        rotY += 0.004;
       }
       carGroup.rotation.y = rotY;
       carGroup.rotation.x = rotX;
@@ -386,7 +501,7 @@ export default function SpatialHero({
 
       if (currentMode === 'xray') {
         bodyShellMat.color.setHex(0xd4af37);
-        bodyShellMat.opacity = 0.14;
+        bodyShellMat.opacity = 0.15;
         bodyWireMat.color.setHex(0xe2ba72);
         bodyWireMat.opacity = 0.65;
         partsGroup.visible = true;
@@ -396,20 +511,20 @@ export default function SpatialHero({
         bodyShellMat.color.setHex(0x0ea5e9);
         bodyShellMat.opacity = 0.22;
         bodyWireMat.color.setHex(0x38bdf8);
-        bodyWireMat.opacity = 0.5;
+        bodyWireMat.opacity = 0.52;
         partsGroup.visible = true;
         aeroGroup.visible = true;
       } else {
         bodyShellMat.color.setHex(0xc69749);
-        bodyShellMat.opacity = 0.78;
+        bodyShellMat.opacity = 0.84;
         bodyWireMat.color.setHex(0xfaf8f3);
         bodyWireMat.opacity = 0.35;
         partsGroup.visible = false;
         aeroGroup.visible = false;
       }
 
-      const spinSpeed = 0.01 + (rpmRef.current / 8500) * 0.12;
-      wheels.forEach((w) => {
+      const spinSpeed = 0.015 + (rpmRef.current / 8500) * 0.16;
+      spinningWheels.forEach((w) => {
         w.rotation.z -= spinSpeed;
       });
 
@@ -433,7 +548,7 @@ export default function SpatialHero({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', onUp);
       dom.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchmove', handleTouchMove);
+      dom.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', onUp);
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
@@ -443,10 +558,9 @@ export default function SpatialHero({
   return (
     <section className="relative overflow-hidden border-b border-[#C69749]/20 bg-[#080B0A] px-4 pb-12 pt-8 text-[#FAF8F3] sm:px-6">
       <div className="mx-auto max-w-5xl text-center">
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-[#E2BA72]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-[#E2BA72]">
           {displayCities}
         </p>
-
         <h1 className="mt-3 font-serif text-4xl font-bold leading-tight text-[#FAF8F3] sm:text-6xl">
           {displayTitle}
         </h1>
@@ -455,28 +569,61 @@ export default function SpatialHero({
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 text-start sm:grid-cols-4">
-          <div className="rounded-xl border border-[#C69749]/30 bg-[#0E1412]/90 p-3">
+          <button
+            type="button"
+            onClick={() => onSelectZone?.('engine')}
+            className={`rounded-xl border p-3 text-start transition ${
+              activeZone === 'engine'
+                ? 'border-[#E2BA72] bg-[#1C1A12]'
+                : 'border-[#C69749]/30 bg-[#0E1412]/90'
+            }`}
+          >
             <div className="text-xs font-semibold text-[#FAF8F3]">2.5L Dynamic Force</div>
             <div className="mt-0.5 font-mono text-[11px] text-[#E2BA72]">AWD Hybrid // 302 HP</div>
-          </div>
-          <div className="rounded-xl border border-[#C69749]/30 bg-[#0E1412]/90 p-3">
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectZone?.('ppf')}
+            className={`rounded-xl border p-3 text-start transition ${
+              activeZone === 'ppf'
+                ? 'border-[#E2BA72] bg-[#1C1A12]'
+                : 'border-[#C69749]/30 bg-[#0E1412]/90'
+            }`}
+          >
             <div className="text-xs font-semibold text-[#FAF8F3]">Self-Healing Matte</div>
             <div className="mt-0.5 font-mono text-[11px] text-[#E2BA72]">SUV PPF Map // 12 Mil</div>
-          </div>
-          <div className="rounded-xl border border-[#C69749]/30 bg-[#0E1412]/90 p-3">
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectZone?.('battery')}
+            className={`rounded-xl border p-3 text-start transition ${
+              activeZone === 'battery'
+                ? 'border-[#34D399] bg-[#0F241D]'
+                : 'border-[#C69749]/30 bg-[#0E1412]/90'
+            }`}
+          >
             <div className="text-xs font-semibold text-[#FAF8F3]">Underfloor Hybrid Core</div>
             <div className="mt-0.5 font-mono text-[11px] text-[#34D399]">Li-Ion Thermal // Optimal</div>
-          </div>
-          <div className="rounded-xl border border-[#C69749]/30 bg-[#0E1412]/90 p-3">
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectZone?.('suspension')}
+            className={`rounded-xl border p-3 text-start transition ${
+              activeZone === 'suspension'
+                ? 'border-[#E2BA72] bg-[#1C1A12]'
+                : 'border-[#C69749]/30 bg-[#0E1412]/90'
+            }`}
+          >
             <div className="text-xs font-semibold text-[#FAF8F3]">Billet Coilover Struts</div>
             <div className="mt-0.5 font-mono text-[11px] text-[#E2BA72]">Laser Camber // +45mm</div>
-          </div>
+          </button>
         </div>
 
         <div className="relative mt-5 overflow-hidden rounded-2xl border border-[#C69749]/35 bg-[#070A09]">
           <div
             ref={mountRef}
-            className="h-[320px] w-full cursor-grab active:cursor-grabbing sm:h-[380px]"
+            style={{ touchAction: 'none' }}
+            className="h-[320px] w-full cursor-grab touch-none select-none active:cursor-grabbing sm:h-[380px]"
           />
           <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C69749]/40 bg-[#080B0A]/85 px-3 py-1.5 font-mono text-xs text-[#E2BA72]">
             <RotateCw className="h-3.5 w-3.5" />
