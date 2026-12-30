@@ -1,27 +1,22 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Inter } from 'next/font/google';
+import { Inter, Cairo } from 'next/font/google';
 import './globals.css';
+import { DEMO_CONFIG } from '@/config/demo';
 
-const serif = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-serif',
-});
-
-const sans = Inter({
-  subsets: ['latin'],
-  variable: '--font-sans',
-});
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const cairo = Cairo({ subsets: ['arabic'], variable: '--font-cairo' });
 
 export const metadata: Metadata = {
-  title: 'SALAM MOTORSPORTS | Where Mechanical Mastery Meets Digital Precision',
-  description: 'Interactive 3D vehicle diagnostics, laser-scanned PPF aero protection, and bespoke powertrain calibration.',
+  title: `${DEMO_CONFIG.brandName} — Live Preview`,
+  description: DEMO_CONFIG.taglineEn,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
-      <body className="bg-[#090B0E] text-white font-sans antialiased">{children}</body>
+    <html lang={DEMO_CONFIG.defaultLang} className={`${inter.variable} ${cairo.variable}`}>
+      <body className="bg-slate-950 text-slate-100 antialiased">
+        {children}
+      </body>
     </html>
   );
 }
