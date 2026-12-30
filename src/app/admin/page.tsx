@@ -1,5 +1,5 @@
-import WorkshopAdmin from '@/components/WorkshopAdmin';
+import { redirect } from 'next/navigation';
 
-export default function AdminPage() {
-  return <WorkshopAdmin />;
+export default function AdminRedirect() {
+  redirect('/');
 }
