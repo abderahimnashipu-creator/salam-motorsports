@@ -388,6 +388,98 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
+    smartdir: {
+    brandName: {
+      en: 'SmartDirectory AI Clone',
+      ar: 'منصة دليل الأعمال الذكي',
+      fr: 'Portail SmartDirectory AI',
+      es: 'Portal SmartDirectory AI',
+    },
+    tagline: {
+      en: 'Local Business Directory, Claim-a-Listing Portal & Monetization SaaS',
+      ar: 'دليل الشركات المحلية وبوابة المطالبة بالقوائم والاشتراكات',
+      fr: 'Annuaire local, revendication de fiches et monétisation SaaS',
+      es: 'Directorio local, reclamo de fichas y monetización SaaS',
+    },
+    accentHex: '#10B981',
+    defaultLang: 'en',
+    preset: 'smartdir',
+    itemLabel: {
+      en: 'Business Listing / Category Entry',
+      ar: 'قائمة شركة / تصنيف محلي',
+      fr: 'Fiche entreprise / Catégorie',
+      es: 'Ficha de negocio / Categoría',
+    },
+    actionLabel: {
+      en: '+ Add / Claim Business Listing',
+      ar: '+ إضافة / مطالبة بقائمة شركة',
+      fr: '+ Ajouter / Revendiquer une fiche',
+      es: '+ Agregar / Reclamar ficha',
+    },
+    showWebhooksTab: true,
+    tourSteps: [
+      {
+        targetId: 'tour-header',
+        title: {
+          en: 'Next.js & Supabase Directory Architecture',
+          ar: 'بنية الدليل على نيكست جي إس وسوبابيس',
+          fr: 'Architecture Annuaire Next.js & Supabase',
+          es: 'Arquitectura Directorio Next.js y Supabase',
+        },
+        script: {
+          en: 'Welcome! This live staging engine demonstrates the core backend for your SmartDirectory.ai clone—built on Next.js, React, and Supabase with strict Row-Level Security.',
+          ar: 'مرحباً! تستعرض هذه المعاينة الحية البنية الأساسية لمنصة الدليل المبنية على نيكست جي إس وسوبابيس.',
+          fr: 'Bienvenue ! Cet aperçu démontre l’architecture complète de votre annuaire sur Next.js, React et Supabase avec sécurité RLS.',
+          es: '¡Bienvenido! Esta vista previa muestra la arquitectura completa de tu directorio en Next.js, React y Supabase con seguridad RLS.',
+        },
+      },
+      {
+        targetId: 'tour-controls',
+        title: {
+          en: 'Visitor, Business Owner & Admin Roles',
+          ar: 'صلاحيات الزوار وأصحاب الأعمال والمشرف',
+          fr: 'Rôles Visiteur, Entreprise et Admin',
+          es: 'Roles Visitante, Negocio y Admin',
+        },
+        script: {
+          en: 'Switch between Client, Manager, and Admin at the top to test how business owners claim and edit their listings while your Admin team approves new submissions.',
+          ar: 'بدّل بين الصلاحيات في الأعلى لاختبار مطالبة أصحاب الأعمال بقوائمهم واعتمادها من لوحة المشرف.',
+          fr: 'Basculez entre les rôles en haut pour tester la revendication des fiches par les entreprises et la validation par l’administrateur.',
+          es: 'Cambia entre los roles arriba para probar el reclamo de fichas por negocios y la aprobación del administrador.',
+        },
+      },
+      {
+        targetId: 'tour-operations',
+        title: {
+          en: 'Live Listings, Search, Filtering & CSV Export',
+          ar: 'القوائم الحية والبحث والتصفية',
+          fr: 'Fiches en direct, recherche et filtres',
+          es: 'Fichas en vivo, búsqueda y filtros',
+        },
+        script: {
+          en: 'Add or approve a business listing right here. Every listing writes to PostgreSQL with real-time search, status filtering, and one-click CSV lead export.',
+          ar: 'أضف أو اعتمد قائمة شركة هنا مع بحث فوري وتصفية وتصدير بيانات العملاء بضغطة واحدة.',
+          fr: 'Ajoutez ou approuvez une fiche entreprise ici avec recherche en direct, filtrage et export CSV des prospects.',
+          es: 'Agrega o aprueba una ficha de negocio aquí con búsqueda en vivo, filtrado y exportación CSV.',
+        },
+      },
+      {
+        targetId: 'tour-tabs',
+        title: {
+          en: 'Featured Listing Plans & Stripe Webhooks',
+          ar: 'خطط الترويج ومدفوعات سترايب',
+          fr: 'Offres sponsorisées et webhooks Stripe',
+          es: 'Planes destacados y webhooks de Stripe',
+        },
+        script: {
+          en: 'Switch to the second tab to inspect idempotent Stripe payment logs—ready for recurring featured-listing subscriptions and AI lead upgrades.',
+          ar: 'انتقل إلى التبويب الثاني لمعاينة سجلات سترايب الموثوقة الجاهزة لاشتراكات القوائم المميزة.',
+          fr: 'Ouvrez le deuxième onglet pour voir les journaux Stripe idempotents prêts pour les abonnements de fiches sponsorisées.',
+          es: 'Abre la segunda pestaña para revisar los registros Stripe idempotentes listos para suscripciones destacadas.',
+        },
+      },
+    ],
+  },
   
 };
 
