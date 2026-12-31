@@ -577,3 +577,11 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
     ],
   },
 };
+
+export const DEMO_CONFIG: DemoConfig = CLIENT_PRESETS.default;
+
+export function getClientConfig(slug?: string | null): DemoConfig {
+  if (!slug) return CLIENT_PRESETS.default;
+  const normalized = slug.trim().toLowerCase();
+  return CLIENT_PRESETS[normalized] ?? CLIENT_PRESETS.default;
+}
