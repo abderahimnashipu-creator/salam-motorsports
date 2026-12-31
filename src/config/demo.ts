@@ -296,6 +296,98 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
+    zohobridge: {
+    brandName: {
+      en: 'ZohoBridge Industrial PWA',
+      ar: 'بوابة زوهو بريدج الصناعية',
+      fr: 'Portail Industriel ZohoBridge',
+      es: 'Portal Industrial ZohoBridge',
+    },
+    tagline: {
+      en: 'Multi-Company Zoho Desk, FSM Repairs & Books Unified Workspace',
+      ar: 'مساحة عمل موحدة لتذاكر الصيانة وقطع الغيار والفواتير',
+      fr: 'Espace unifié Zoho Desk, réparations FSM et factures Books',
+      es: 'Espacio unificado Zoho Desk, reparaciones FSM y facturas Books',
+    },
+    accentHex: '#0F766E',
+    defaultLang: 'en',
+    preset: 'zohobridge',
+    itemLabel: {
+      en: 'Zoho Desk Ticket / FSM Repair Job',
+      ar: 'تذكرة دعم / أمر صيانة FSM',
+      fr: 'Ticket Zoho Desk / Réparation FSM',
+      es: 'Ticket Zoho Desk / Reparación FSM',
+    },
+    actionLabel: {
+      en: '+ Create FSM Repair / Ticket',
+      ar: '+ إنشاء أمر صيانة / تذكرة',
+      fr: '+ Créer réparation FSM / Ticket',
+      es: '+ Crear reparación FSM / Ticket',
+    },
+    showWebhooksTab: true,
+    tourSteps: [
+      {
+        targetId: 'tour-header',
+        title: {
+          en: 'Unified Multi-Company Workspace PWA',
+          ar: 'مساحة عمل موحدة متعددة الشركات',
+          fr: 'Espace de travail PWA multi-sociétés',
+          es: 'Espacio de trabajo PWA multiempresa',
+        },
+        script: {
+          en: 'Welcome to ZohoBridge—built with Next.js, TypeScript, and Supabase Row-Level Security to isolate data across your three industrial companies in one mobile and desktop screen.',
+          ar: 'مرحباً بك في زوهو بريدج، المبني على نيكست جي إس وسوبابيس لعزل بيانات الشركات الثلاث في شاشة واحدة.',
+          fr: 'Bienvenue sur ZohoBridge, conçu avec Next.js, TypeScript et Supabase RLS pour isoler les données de vos trois sociétés sur mobile et ordinateur.',
+          es: 'Bienvenido a ZohoBridge, construido con Next.js, TypeScript y Supabase RLS para aislar datos de tus tres empresas en móvil y escritorio.',
+        },
+      },
+      {
+        targetId: 'tour-controls',
+        title: {
+          en: 'Company Isolation & Role-Gated Access',
+          ar: 'عزل الشركات وصلاحيات الأدوار',
+          fr: 'Isolation par société et contrôle des rôles',
+          es: 'Aislamiento por empresa y roles',
+        },
+        script: {
+          en: 'Switch between Client, Manager, and Admin permissions at the top to test role-gated access—ensuring technicians and managers only see tickets and repairs for their assigned company.',
+          ar: 'بدّل بين صلاحيات العميل والمدير والمشرف في الأعلى لمعاينة تقييد الوصول حسب الشركة والدور الوظيفي.',
+          fr: 'Basculez entre les rôles Client, Gestionnaire et Admin en haut pour tester le contrôle d’accès par société.',
+          es: 'Cambia entre los roles de Cliente, Gerente y Admin arriba para probar el acceso restringido por empresa.',
+        },
+      },
+      {
+        targetId: 'tour-operations',
+        title: {
+          en: 'Today Priority Queue, Desk Inbox & FSM Repairs',
+          ar: 'قائمة الأولويات والتذاكر وأوامر الصيانة',
+          fr: 'File prioritaire, tickets Desk et réparations FSM',
+          es: 'Cola prioritaria, tickets Desk y reparaciones FSM',
+        },
+        script: {
+          en: 'Create or update a Desk ticket or FSM repair job here. Every status change writes to PostgreSQL with an immutable audit ID and supports offline queue syncing.',
+          ar: 'أنشئ أو حدّث تذكرة دعم أو أمر صيانة هنا مع سجل تدقيق فوري ودعم المزامنة عند عودة الاتصال.',
+          fr: 'Créez ou mettez à jour un ticket Desk ou une réparation FSM ici avec piste d’audit et synchronisation hors ligne.',
+          es: 'Crea o actualiza un ticket Desk o reparación FSM aquí con registro de auditoría y sincronización sin conexión.',
+        },
+      },
+      {
+        targetId: 'tour-tabs',
+        title: {
+          en: 'Server-Side Zoho Webhooks & Books Sync',
+          ar: 'مزامنة زوهو والويب هوك على الخادم',
+          fr: 'Webhooks Zoho côté serveur et Books',
+          es: 'Webhooks de Zoho en servidor y Books',
+        },
+        script: {
+          en: 'Switch to the second tab to inspect idempotent webhook logs, retry tracking, and Zoho Books read-only quote and invoice syncing—with all OAuth tokens kept strictly on the server.',
+          ar: 'افتح التبويب الثاني لمعاينة سجلات المزامنة الموثوقة ومحاولات إعادة الإرسال مع بقاء مفاتيح OAuth على الخادم فقط.',
+          fr: 'Ouvrez le deuxième onglet pour inspecter les journaux webhooks idempotents et la synchronisation Zoho Books côté serveur.',
+          es: 'Abre la segunda pestaña para revisar los registros webhooks idempotentes y la sincronización de Zoho Books en el servidor.',
+        },
+      },
+    ],
+  },
   
 };
 
