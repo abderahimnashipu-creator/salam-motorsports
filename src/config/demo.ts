@@ -111,6 +111,99 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
+
+  surfaceprotect: {
+    brandName: {
+      en: 'SurfaceProtect AU',
+      ar: 'سيرفس بروتكت أستراليا',
+      fr: 'SurfaceProtect AU',
+      es: 'SurfaceProtect AU',
+    },
+    tagline: {
+      en: 'Automotive, Caravan & Marine Protection Portal',
+      ar: 'بوابة حماية المركبات والقوارب والكرفانات',
+      fr: 'Portail de protection automobile, caravane et marine',
+      es: 'Portal de protección automotriz, caravanas y marina',
+    },
+    accentHex: '#0284C7',
+    defaultLang: 'en',
+    preset: 'surfaceprotect',
+    itemLabel: {
+      en: 'Protection Quote / Job',
+      ar: 'عرض سعر / طلب حماية',
+      fr: 'Devis / Intervention',
+      es: 'Cotización / Trabajo',
+    },
+    actionLabel: {
+      en: '+ New Protection Quote',
+      ar: '+ إضافة عرض حماية',
+      fr: '+ Nouveau devis',
+      es: '+ Nueva cotización',
+    },
+    showWebhooksTab: true,
+    tourSteps: [
+      {
+        targetId: 'tour-header',
+        title: {
+          en: 'Production Portal & RLS Security',
+          ar: 'بوابة الإنتاج وأمان البيانات',
+          fr: 'Portail de production et sécurité RLS',
+          es: 'Portal de producción y seguridad RLS',
+        },
+        script: {
+          en: 'Welcome to the SurfaceProtect operational portal—built on Next.js 15 and Supabase with strict row-level security and private storage enabled.',
+          ar: 'مرحباً بك في بوابة سيرفس بروتكت التشغيلية المبنية على نيكست جي إس وسوبابيس مع حماية كاملة على مستوى الصفوف وتخزين خاص.',
+          fr: 'Bienvenue sur le portail opérationnel SurfaceProtect, conçu avec Next.js 15 et Supabase avec sécurité RLS stricte et stockage privé.',
+          es: 'Bienvenido al portal operativo SurfaceProtect, construido con Next.js 15 y Supabase con seguridad estricta a nivel de fila y almacenamiento privado.',
+        },
+      },
+      {
+        targetId: 'tour-controls',
+        title: {
+          en: 'Staff Auth & Role Permissions',
+          ar: 'صلاحيات الموظفين والتحقق الثنائي',
+          fr: 'Authentification et rôles du personnel',
+          es: 'Autenticación y roles del personal',
+        },
+        script: {
+          en: 'Switch between Client, Manager, and Admin roles at the top to inspect staff-only approval controls alongside instant multilingual support.',
+          ar: 'بدّل بين صلاحيات العميل والمدير والمشرف في الأعلى لمعاينة أدوات الاعتماد الخاصة بالموظفين مع دعم فوري متعدد اللغات.',
+          fr: 'Basculez entre les rôles Client, Gestionnaire et Administrateur en haut pour tester les contrôles réservés au personnel.',
+          es: 'Cambia entre los roles de Cliente, Gerente y Administrador en la parte superior para probar los controles exclusivos del personal.',
+        },
+      },
+      {
+        targetId: 'tour-operations',
+        title: {
+          en: 'Quote-to-Job Pipeline',
+          ar: 'تحويل عروض الأسعار إلى مهام',
+          fr: 'Flux devis vers intervention',
+          es: 'Flujo de cotización a trabajo',
+        },
+        script: {
+          en: 'Create a protection quote here. Once approved, the portal creates the service job, writes to PostgreSQL, and logs an immutable audit trail.',
+          ar: 'أنشئ عرض سعر هنا. فور الاعتماد، تقوم البوابة بإنشاء مهمة الخدمة وحفظها في قاعدة البيانات مع سجل تدقيق غير قابل للتعديل.',
+          fr: 'Créez un devis ici. Une fois approuvé, le portail génère l’intervention dans PostgreSQL et enregistre une piste d’audit immuable.',
+          es: 'Crea una cotización aquí. Una vez aprobada, el portal genera el trabajo en PostgreSQL y registra una pista de auditoría inmutable.',
+        },
+      },
+      {
+        targetId: 'tour-tabs',
+        title: {
+          en: 'Xero & WooCommerce Webhooks',
+          ar: 'مزامنة زيرو و ووكومرس',
+          fr: 'Webhooks Xero et WooCommerce',
+          es: 'Webhooks de Xero y WooCommerce',
+        },
+        script: {
+          en: 'Open the Payments and Webhooks tab to verify idempotent invoice syncing, webhook delivery logs, and CSV audit exports.',
+          ar: 'افتح تبويب المدفوعات وسجل الويب هوك للتحقق من مزامنة الفواتير الموثوقة وسجلات الدفع وتصدير التقارير.',
+          fr: 'Ouvrez l’onglet Paiements et Webhooks pour vérifier la synchronisation des factures et l’exportation CSV des journaux.',
+          es: 'Abre la pestaña de Pagos y Webhooks para verificar la sincronización idempotente de facturas y la exportación de auditoría.',
+        },
+      },
+    ],
+  },
 };
 
 export const DEMO_CONFIG = CLIENT_PRESETS.default;
