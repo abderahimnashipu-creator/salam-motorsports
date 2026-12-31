@@ -19,6 +19,7 @@ interface DemoRecord {
   subtitle_ar: string;
   status: string;
   amount: number;
+  created_at?: string;
 }
 
 interface WebhookLog {
@@ -33,6 +34,7 @@ const UI_TEXT: Record<
   LangCode,
   {
     badge: string;
+    slaBadge: string;
     hint: string;
     roles: Record<Role, string>;
     opsTab: string;
@@ -51,13 +53,14 @@ const UI_TEXT: Record<
 > = {
   en: {
     badge: 'LIVE STAGING PREVIEW',
-    hint: 'Switch language or role to test RLS permissions',
+    slaBadge: 'RLS ENFORCED • TLS 1.3 • IDEMPOTENT LEDGER',
+    hint: 'Switch language or role to test permissions',
     roles: { client: 'Client', manager: 'Manager', admin: 'Admin' },
     opsTab: 'Operations & Queue',
     hooksTab: 'Payments & Webhooks',
     amountPlaceholder: 'Amount ($)',
     saving: 'Saving...',
-    loading: 'Loading live Supabase records...',
+    loading: 'Loading live PostgreSQL records...',
     empty: 'No records yet — add your first entry above.',
     approve: 'Approve',
     complete: 'Complete',
@@ -68,13 +71,14 @@ const UI_TEXT: Record<
   },
   ar: {
     badge: 'معاينة حية',
+    slaBadge: 'حماية RLS • تشفير TLS 1.3 • سجل عمليات موثوق',
     hint: 'بدّل اللغة أو الدور لاختبار الصلاحيات فوراً',
     roles: { client: 'عميل', manager: 'مدير', admin: 'مشرف' },
     opsTab: 'العمليات والسجلات',
     hooksTab: 'سجل المدفوعات (Webhooks)',
     amountPlaceholder: 'المبلغ ($)',
     saving: 'جاري الحفظ...',
-    loading: 'جاري تحميل البيانات من Supabase...',
+    loading: 'جاري تحميل البيانات من قاعدة البيانات...',
     empty: 'لا توجد سجلات حالياً — أضف أول سجل أعلاه.',
     approve: 'اعتماد',
     complete: 'إكمال',
@@ -85,13 +89,14 @@ const UI_TEXT: Record<
   },
   fr: {
     badge: 'APERÇU EN DIRECT',
+    slaBadge: 'SÉCURITÉ RLS • TLS 1.3 • REGISTRE IDEMPOTENT',
     hint: 'Changez de langue ou de rôle pour tester les permissions',
     roles: { client: 'Client', manager: 'Gestionnaire', admin: 'Admin' },
     opsTab: 'Opérations & File',
     hooksTab: 'Paiements & Webhooks',
     amountPlaceholder: 'Montant ($)',
     saving: 'Enregistrement...',
-    loading: 'Chargement des données Supabase...',
+    loading: 'Chargement des données PostgreSQL...',
     empty: 'Aucun dossier — ajoutez votre première entrée ci-dessus.',
     approve: 'Approuver',
     complete: 'Terminer',
@@ -102,13 +107,14 @@ const UI_TEXT: Record<
   },
   es: {
     badge: 'VISTA PREVIA EN VIVO',
-    hint: 'Cambia idioma o rol para probar permisos RLS',
+    slaBadge: 'SEGURIDAD RLS • TLS 1.3 • REGISTRO IDEMPOTENTE',
+    hint: 'Cambia idioma o rol para probar permisos',
     roles: { client: 'Cliente', manager: 'Gerente', admin: 'Admin' },
     opsTab: 'Operaciones y Cola',
     hooksTab: 'Pagos y Webhooks',
     amountPlaceholder: 'Monto ($)',
     saving: 'Guardando...',
-    loading: 'Cargando registros de Supabase...',
+    loading: 'Cargando registros de PostgreSQL...',
     empty: 'Sin registros aún — agrega tu primera entrada arriba.',
     approve: 'Aprobar',
     complete: 'Completar',
@@ -151,7 +157,6 @@ export default function UpworkDemoPortal() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Voice Tour State
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const tourRunningRef = useRef(false);
@@ -231,9 +236,7 @@ export default function UpworkDemoPortal() {
         }
       };
 
-      utterance.onerror = () => {
-        // Keep visual caption active if audio is muted/blocked on device
-      };
+      utterance.onerror = () => {};
 
       window.speechSynthesis.speak(utterance);
     }
@@ -284,16 +287,21 @@ export default function UpworkDemoPortal() {
 
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-28">
-      {/* Top Demo Control Bar */}
+      {/* Institutional Security & Control Strip */}
       <div
         id="tour-controls"
         className={`bg-slate-900 border-b border-slate-800 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${spotlightClass(
           'tour-controls'
         )}`}
       >
-        <div className="flex items-center gap-2">
-          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold">{t.badge}</span>
-          <span className="text-slate-400 hidden md:inline">{t.hint}</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-400 font-semibold">
+            {t.badge}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px] hidden lg:inline">
+            {t.slaBadge}
+          </span>
+          <span className="text-slate-400 hidden sm:inline">{t.hint}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -328,7 +336,7 @@ export default function UpworkDemoPortal() {
                 type="button"
                 onClick={() => handleLanguageChange(item.code)}
                 className={`px-2 py-1 rounded-md font-semibold transition ${
-                  lang === item.code ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400 hover:text-white'
+                  lang === item.code ? 'bg-emerald-950 text-emerald-400 border border-emerald-700/60' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -346,7 +354,7 @@ export default function UpworkDemoPortal() {
         )}`}
       >
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{DEMO_CONFIG.brandName[lang]}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">{DEMO_CONFIG.brandName[lang]}</h1>
           <p className="text-slate-400 text-sm mt-1">{DEMO_CONFIG.tagline[lang]}</p>
         </div>
 
@@ -382,7 +390,7 @@ export default function UpworkDemoPortal() {
       {/* Main Content */}
       <main id="tour-operations" className={`max-w-5xl mx-auto px-4 pb-10 ${spotlightClass('tour-operations')}`}>
         {feedback && (
-          <div className="mb-4 px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-xs text-emerald-300">
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-600/50 text-xs text-emerald-300">
             {feedback}
           </div>
         )}
@@ -391,7 +399,7 @@ export default function UpworkDemoPortal() {
           <div className="space-y-6">
             <form
               onSubmit={handleCreate}
-              className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3"
+              className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3"
             >
               <input
                 type="text"
@@ -411,13 +419,13 @@ export default function UpworkDemoPortal() {
                 type="submit"
                 disabled={saving}
                 style={{ backgroundColor: DEMO_CONFIG.accentHex }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-95 transition disabled:opacity-50"
               >
                 {saving ? t.saving : DEMO_CONFIG.actionLabel[lang]}
               </button>
             </form>
 
-            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
               {loading ? (
                 <div className="p-8 text-center text-slate-400 text-sm">{t.loading}</div>
               ) : records.length === 0 ? (
@@ -426,15 +434,18 @@ export default function UpworkDemoPortal() {
                 records.map((item) => (
                   <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <div className="font-semibold text-base">{isAr ? item.title_ar : item.title_en}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">
-                        {isAr ? item.subtitle_ar : item.subtitle_en} •{' '}
-                        <span className="text-emerald-400 font-medium">${item.amount}</span>
+                      <div className="font-semibold text-base text-white">{isAr ? item.title_ar : item.title_en}</div>
+                      <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                        <span>{isAr ? item.subtitle_ar : item.subtitle_en}</span>
+                        <span>•</span>
+                        <span className="text-emerald-400 font-semibold">${item.amount}</span>
+                        <span>•</span>
+                        <span className="font-mono text-[11px] text-slate-500">AUDIT-{item.id.slice(0, 6).toUpperCase()}</span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-200 uppercase">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-slate-200 uppercase">
                         {item.status}
                       </span>
 
@@ -443,14 +454,14 @@ export default function UpworkDemoPortal() {
                           <button
                             type="button"
                             onClick={() => updateStatus(item.id, 'approved')}
-                            className="px-3 py-1 rounded-lg text-xs font-medium bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30"
+                            className="px-3 py-1 rounded-lg text-xs font-medium bg-emerald-950 border border-emerald-700/70 text-emerald-400 hover:bg-emerald-900"
                           >
                             {t.approve}
                           </button>
                           <button
                             type="button"
                             onClick={() => updateStatus(item.id, 'completed')}
-                            className="px-3 py-1 rounded-lg text-xs font-medium bg-sky-600/20 text-sky-400 hover:bg-sky-600/30"
+                            className="px-3 py-1 rounded-lg text-xs font-medium bg-sky-950 border border-sky-700/70 text-sky-400 hover:bg-sky-900"
                           >
                             {t.complete}
                           </button>
@@ -463,14 +474,14 @@ export default function UpworkDemoPortal() {
             </div>
           </div>
         ) : (
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
             {webhooks.map((hook) => (
               <div key={hook.id} className="p-4 flex items-center justify-between text-sm">
                 <div>
                   <span className="font-semibold text-emerald-400">{hook.provider}</span> — {hook.event_type}
-                  <div className="text-xs text-slate-500 font-mono mt-0.5">Key: {hook.idempotency_key}</div>
+                  <div className="text-xs text-slate-500 font-mono mt-0.5">Idempotency Key: {hook.idempotency_key}</div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-400">
+                <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-950 border border-emerald-700/70 text-emerald-400">
                   {hook.status}
                 </span>
               </div>
@@ -482,7 +493,7 @@ export default function UpworkDemoPortal() {
       {/* Floating Human Voice Tour Bar */}
       <div className="fixed bottom-4 inset-x-4 z-50 max-w-2xl mx-auto">
         {activeStep ? (
-          <div className="bg-slate-900/95 backdrop-blur border border-emerald-500/50 rounded-2xl p-4 shadow-2xl space-y-2.5">
+          <div className="bg-slate-900 border border-emerald-500 rounded-2xl p-4 shadow-2xl space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-emerald-400">
                 {t.stepOf} {tourIndex + 1}/{DEMO_CONFIG.tourSteps.length}: {activeStep.title[lang]}
@@ -491,14 +502,14 @@ export default function UpworkDemoPortal() {
                 <button
                   type="button"
                   onClick={() => playTourStep(tourIndex + 1, lang)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 font-medium"
                 >
                   {t.tourNext}
                 </button>
                 <button
                   type="button"
                   onClick={stopTour}
-                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-rose-950 border border-rose-700 text-rose-300 hover:bg-rose-900 font-medium"
                 >
                   {t.tourStop}
                 </button>
@@ -512,7 +523,7 @@ export default function UpworkDemoPortal() {
               type="button"
               onClick={() => playTourStep(0, lang)}
               style={{ backgroundColor: DEMO_CONFIG.accentHex }}
-              className="px-5 py-3 rounded-full text-sm font-semibold text-white shadow-xl shadow-emerald-950/60 hover:opacity-95 transition flex items-center gap-2"
+              className="px-5 py-3 rounded-full text-sm font-semibold text-white shadow-xl hover:opacity-95 transition flex items-center gap-2"
             >
               <span>{t.tourStart}</span>
             </button>
