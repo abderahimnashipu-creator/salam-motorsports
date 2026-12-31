@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import { DEMO_CONFIG, LangCode } from '@/config/demo';
+import { getClientConfig, LangCode } from '@/config/demo';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -251,8 +252,12 @@ function formatAuditTimestamp(iso?: string, lang: LangCode = 'en'): string {
   }
 }
 
-export default function UpworkDemoPortal() {
-  const [lang, setLang] = useState<LangCode>(DEMO_CONFIG.defaultLang);
+function DemoPortalContent() {
+  const searchParams = useSearchParams();
+  const clientSlug = searchParams.get('client');
+  const config = getClientConfig(clientSlug);
+
+  const [lang, setLang] = useState<LangCode>(config.defaultLang);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [role, setRole] = useState<Role>('admin');
   const [tab, setTab] = useState<'records' | 'webhooks'>('records');
@@ -267,12 +272,10 @@ export default function UpworkDemoPortal() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Inline Edit State
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
 
-  // Guided Voice Tour State
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -282,7 +285,11 @@ export default function UpworkDemoPortal() {
   const isAr = lang === 'ar';
   const isLight = theme === 'light';
   const t = UI_TEXT[lang];
-  const activeStep = tourActive ? DEMO_CONFIG.tourSteps[tourIndex] : null;
+  const activeStep = tourActive ? config.tourSteps[tourIndex] : null;
+
+  useEffect(() => {
+    setLang(config.defaultLang);
+  }, [config.defaultLang]);
 
   useEffect(() => {
     fetchData();
@@ -326,7 +333,7 @@ export default function UpworkDemoPortal() {
   }
 
   function playTourStep(index: number, currentLang: LangCode) {
-    const steps = DEMO_CONFIG.tourSteps;
+    const steps = config.tourSteps;
     if (index < 0) index = 0;
     if (index >= steps.length) {
       stopTour();
@@ -338,7 +345,7 @@ export default function UpworkDemoPortal() {
     setTourIndex(index);
 
     const step = steps[index];
-    if (step.targetId === 'tour-tabs' && index === steps.length - 1 && DEMO_CONFIG.showWebhooksTab) {
+    if (step.targetId === 'tour-tabs' && index === steps.length - 1 && config.showWebhooksTab) {
       setTab('webhooks');
     } else if (step.targetId === 'tour-operations') {
       setTab('records');
@@ -389,7 +396,7 @@ export default function UpworkDemoPortal() {
     setFeedback(null);
 
     const { error } = await supabase.from('demo_records').insert({
-      preset_key: DEMO_CONFIG.preset,
+      preset_key: config.preset,
       title_en: titleInput.trim(),
       title_ar: titleInput.trim(),
       subtitle_en: `Submitted via ${UI_TEXT.en.roles[role]} portal`,
@@ -440,7 +447,7 @@ export default function UpworkDemoPortal() {
   async function handleDelete(id: string) {
     const { error } = await supabase.from('demo_records').delete().eq('id', id);
     if (error) {
-      setFeedback(`Delete Error: ${error.message} (Run delete policy in SQL Editor)`);
+      setFeedback(`Delete Error: ${error.message}`);
     } else {
       fetchData();
     }
@@ -451,7 +458,7 @@ export default function UpworkDemoPortal() {
     await supabase.from('demo_records').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     await supabase.from('demo_records').insert([
       {
-        preset_key: DEMO_CONFIG.preset,
+        preset_key: config.preset,
         title_en: 'Riyadh Fleet Dispatch #104',
         title_ar: 'إرسالية أسطول الرياض #104',
         subtitle_en: 'Driver: Ahmed K. • Route A',
@@ -460,7 +467,7 @@ export default function UpworkDemoPortal() {
         amount: 450,
       },
       {
-        preset_key: DEMO_CONFIG.preset,
+        preset_key: config.preset,
         title_en: 'Vendor KYC & Settlement #209',
         title_ar: 'اعتماد وتسوية المورد #209',
         subtitle_en: 'Awaiting Compliance Sign-off',
@@ -469,7 +476,7 @@ export default function UpworkDemoPortal() {
         amount: 1200,
       },
       {
-        preset_key: DEMO_CONFIG.preset,
+        preset_key: config.preset,
         title_en: 'Telehealth Consultation #312',
         title_ar: 'استشارة طبية عن بُعد #312',
         subtitle_en: 'Dr. Layla M. • WebRTC Session Verified',
@@ -496,17 +503,15 @@ export default function UpworkDemoPortal() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${DEMO_CONFIG.brandName.en.toLowerCase().replace(/\s+/g, '-')}-audit.csv`;
+    a.download = `${config.brandName.en.toLowerCase().replace(/\s+/g, '-')}-audit.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
-  // Computed KPI Metrics
   const totalVolume = records.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
   const pendingCount = records.filter((r) => r.status === 'pending').length;
   const clearedCount = records.filter((r) => r.status === 'approved' || r.status === 'completed').length;
 
-  // Filtered Records
   const filteredRecords = records.filter((r) => {
     const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
     const q = searchQuery.toLowerCase().trim();
@@ -521,7 +526,7 @@ export default function UpworkDemoPortal() {
 
   const spotlightClass = (id: string) =>
     activeStep?.targetId === id
-      ? 'ring-2 ring-amber-400 shadow-xl shadow-amber-500/20 rounded-2xl transition-all duration-300'
+      ? 'ring-2 ring-inset ring-amber-400 shadow-xl shadow-amber-500/20 rounded-2xl transition-all duration-300'
       : 'transition-all duration-300';
 
   const cardSurface = isLight
@@ -531,16 +536,16 @@ export default function UpworkDemoPortal() {
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className={`min-h-screen font-sans pb-36 transition-colors ${
+      className={`min-h-screen font-sans pb-52 transition-colors ${
         isLight ? 'bg-slate-100 text-slate-900' : 'bg-slate-950 text-slate-100'
       }`}
     >
       {/* Top Sovereign Telemetry & Controls Strip */}
       <div
         id="tour-controls"
-        className={`border-b px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
-          isLight ? 'bg-slate-900 text-slate-100 border-slate-800' : 'bg-slate-900 text-slate-100 border-slate-800'
-        } ${spotlightClass('tour-controls')}`}
+        className={`border-b bg-slate-900 text-slate-100 border-slate-800 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${spotlightClass(
+          'tour-controls'
+        )}`}
       >
         <div className="flex items-center gap-2 flex-wrap">
           <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold tracking-wide">
@@ -552,7 +557,6 @@ export default function UpworkDemoPortal() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={() => setTheme(isLight ? 'dark' : 'light')}
@@ -561,7 +565,6 @@ export default function UpworkDemoPortal() {
             {isLight ? `🌙 ${t.darkMode}` : `☀️ ${t.lightMode}`}
           </button>
 
-          {/* 1-Click Role Switcher */}
           <div className="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
             {(['client', 'manager', 'admin'] as Role[]).map((r) => (
               <button
@@ -577,7 +580,6 @@ export default function UpworkDemoPortal() {
             ))}
           </div>
 
-          {/* 4-Language Switcher (EN | AR | FR | ES) */}
           <div className="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
             {(
               [
@@ -612,16 +614,14 @@ export default function UpworkDemoPortal() {
         )}`}
       >
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{DEMO_CONFIG.brandName[lang]}</h1>
-          <p className={`text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            {DEMO_CONFIG.tagline[lang]}
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{config.brandName[lang]}</h1>
+          <p className={`text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{config.tagline[lang]}</p>
         </div>
 
-        {DEMO_CONFIG.showWebhooksTab && (
+        {config.showWebhooksTab && (
           <div
             id="tour-tabs"
-            className={`flex gap-1.5 p-1 rounded-xl border self-start ${
+            className={`flex gap-1.5 p-1.5 rounded-xl border self-start ${
               isLight ? 'bg-slate-200 border-slate-300' : 'bg-slate-900 border-slate-800'
             } ${spotlightClass('tour-tabs')}`}
           >
@@ -663,9 +663,7 @@ export default function UpworkDemoPortal() {
       <section className="max-w-5xl mx-auto px-4 pb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
           <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiVolume}</div>
-          <div className="text-xl sm:text-2xl font-bold mt-1 text-emerald-500">
-            ${totalVolume.toLocaleString()}
-          </div>
+          <div className="text-xl sm:text-2xl font-bold mt-1 text-emerald-500">${totalVolume.toLocaleString()}</div>
         </div>
         <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
           <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiPending}</div>
@@ -682,7 +680,7 @@ export default function UpworkDemoPortal() {
       </section>
 
       {/* Main Content */}
-      <main id="tour-operations" className={`max-w-5xl mx-auto px-4 pb-10 ${spotlightClass('tour-operations')}`}>
+      <main id="tour-operations" className={`max-w-5xl mx-auto px-4 py-4 ${spotlightClass('tour-operations')}`}>
         {feedback && (
           <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-950/80 border border-amber-500/50 text-xs text-amber-200">
             {feedback}
@@ -691,7 +689,6 @@ export default function UpworkDemoPortal() {
 
         {tab === 'records' ? (
           <div className="space-y-4">
-            {/* Create Entry Bar */}
             <form
               onSubmit={handleCreate}
               className={`border rounded-2xl p-4 flex flex-col sm:flex-row gap-3 ${cardSurface}`}
@@ -700,7 +697,7 @@ export default function UpworkDemoPortal() {
                 type="text"
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
-                placeholder={`${DEMO_CONFIG.itemLabel[lang]}...`}
+                placeholder={`${config.itemLabel[lang]}...`}
                 className={`flex-1 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400 ${
                   isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-slate-950 border-slate-800 text-white'
                 }`}
@@ -717,10 +714,10 @@ export default function UpworkDemoPortal() {
               <button
                 type="submit"
                 disabled={saving}
-                style={{ backgroundColor: DEMO_CONFIG.accentHex }}
+                style={{ backgroundColor: config.accentHex }}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-95 transition disabled:opacity-50"
               >
-                {saving ? t.saving : DEMO_CONFIG.actionLabel[lang]}
+                {saving ? t.saving : config.actionLabel[lang]}
               </button>
             </form>
 
@@ -919,7 +916,7 @@ export default function UpworkDemoPortal() {
               <div className="flex items-center gap-2 text-amber-400 uppercase">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>
-                  {t.tourHeader} • {tourIndex + 1} {t.of} {DEMO_CONFIG.tourSteps.length}
+                  {t.tourHeader} • {tourIndex + 1} {t.of} {config.tourSteps.length}
                 </span>
               </div>
               <button
@@ -952,7 +949,7 @@ export default function UpworkDemoPortal() {
                   onClick={() => playTourStep(tourIndex + 1, lang)}
                   className="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-slate-950 shadow-md"
                 >
-                  {tourIndex + 1 === DEMO_CONFIG.tourSteps.length ? t.tourFinish : t.tourNext}
+                  {tourIndex + 1 === config.tourSteps.length ? t.tourFinish : t.tourNext}
                 </button>
               </div>
 
@@ -978,5 +975,13 @@ export default function UpworkDemoPortal() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function UpworkDemoPortal() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950 text-slate-300 p-8 text-sm">Loading institutional preview...</div>}>
+      <DemoPortalContent />
+    </Suspense>
   );
 }
