@@ -204,7 +204,8 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
-    changereq: {
+
+  changereq: {
     brandName: {
       en: 'ScopeFlow Studio Portal',
       ar: 'بوابة سكوب فلو لإدارة التعديلات',
@@ -296,7 +297,8 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
-    zohobridge: {
+
+  zohobridge: {
     brandName: {
       en: 'ZohoBridge Industrial PWA',
       ar: 'بوابة زوهو بريدج الصناعية',
@@ -388,7 +390,8 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
-    smartdir: {
+
+  smartdir: {
     brandName: {
       en: 'SmartDirectory AI Clone',
       ar: 'منصة دليل الأعمال الذكي',
@@ -428,66 +431,87 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
         },
         script: {
           en: 'Welcome! This live staging engine demonstrates the core backend for your SmartDirectory.ai clone—built on Next.js, React, and Supabase with strict Row-Level Security.',
-          ar: 'مرحباً! تستعرض هذه المعاينة الحية البنية الأساسية لمنصة الدليل المبنية على نيكست جي إس وسوبابيس.',
-          fr: 'Bienvenue ! Cet aperçu démontre l’architecture complète de votre annuaire sur Next.js, React et Supabase avec sécurité RLS.',
-          es: '¡Bienvenido! Esta vista previa muestra la arquitectura completa de tu directorio en Next.js, React y Supabase con seguridad RLS.',
+          ar: 'مرحباً بك! يستعرض هذا المحرك المباشر البنية الأساسية لمنصة الدليل الذكي المبنية على نيكست جي إس ورياكت وسوبابيس مع أمان كامل.',
+          fr: 'Bienvenue ! Ce moteur de démonstration présente l’architecture centrale de votre annuaire SmartDirectory sur Next.js et Supabase.',
+          es: '¡Bienvenido! Este motor en vivo demuestra el backend central de tu directorio SmartDirectory construido en Next.js y Supabase.',
         },
       },
       {
         targetId: 'tour-controls',
         title: {
-          en: 'Visitor, Business Owner & Admin Roles',
-          ar: 'صلاحيات الزوار وأصحاب الأعمال والمشرف',
-          fr: 'Rôles Visiteur, Entreprise et Admin',
-          es: 'Roles Visitante, Negocio y Admin',
+          en: 'Business Owner vs. Directory Admin Roles',
+          ar: 'صلاحيات أصحاب الشركات ومدير الدليل',
+          fr: 'Rôles Propriétaire et Administrateur',
+          es: 'Roles de Propietario y Administrador',
         },
         script: {
-          en: 'Switch between Client, Manager, and Admin at the top to test how business owners claim and edit their listings while your Admin team approves new submissions.',
-          ar: 'بدّل بين الصلاحيات في الأعلى لاختبار مطالبة أصحاب الأعمال بقوائمهم واعتمادها من لوحة المشرف.',
-          fr: 'Basculez entre les rôles en haut pour tester la revendication des fiches par les entreprises et la validation par l’administrateur.',
-          es: 'Cambia entre los roles arriba para probar el reclamo de fichas por negocios y la aprobación del administrador.',
+          en: 'Switch between Client, Manager, and Admin at the top to test how business owners submit or claim listings while admins moderate and approve entries.',
+          ar: 'بدّل بين صلاحيات العميل والمدير والمشرف في الأعلى لتجربة إضافة الشركات أو المطالبة بها واعتمادها من الإدارة.',
+          fr: 'Basculez entre Client, Gestionnaire et Admin en haut pour tester la revendication des fiches et leur modération.',
+          es: 'Cambia entre Cliente, Gerente y Admin arriba para probar el reclamo de fichas y la moderación del directorio.',
         },
       },
       {
         targetId: 'tour-operations',
         title: {
-          en: 'Live Listings, Search, Filtering & CSV Export',
-          ar: 'القوائم الحية والبحث والتصفية',
-          fr: 'Fiches en direct, recherche et filtres',
-          es: 'Fichas en vivo, búsqueda y filtros',
+          en: 'Listing Submissions, Claims & Approval Queue',
+          ar: 'إضافة القوائم والمطالبة بها وطابور الاعتماد',
+          fr: 'Soumissions, revendications et file de validation',
+          es: 'Envíos, reclamos y cola de aprobación',
         },
         script: {
-          en: 'Add or approve a business listing right here. Every listing writes to PostgreSQL with real-time search, status filtering, and one-click CSV lead export.',
-          ar: 'أضف أو اعتمد قائمة شركة هنا مع بحث فوري وتصفية وتصدير بيانات العملاء بضغطة واحدة.',
-          fr: 'Ajoutez ou approuvez une fiche entreprise ici avec recherche en direct, filtrage et export CSV des prospects.',
-          es: 'Agrega o aprueba una ficha de negocio aquí con búsqueda en vivo, filtrado y exportación CSV.',
+          en: 'Submit a new business listing or claim request here. Every action saves to PostgreSQL with an immutable audit trail and instant status updates.',
+          ar: 'أضف قائمة شركة جديدة أو طلب مطالبة هنا. يتم حفظ كل إجراء في قاعدة البيانات مع سجل تدقيق وتحديث فوري للحالة.',
+          fr: 'Soumettez une fiche ou une demande de revendication ici. Chaque action est enregistrée dans PostgreSQL avec audit complet.',
+          es: 'Envía una nueva ficha o solicitud de reclamo aquí. Cada acción se guarda en PostgreSQL con registro de auditoría.',
         },
       },
       {
         targetId: 'tour-tabs',
         title: {
-          en: 'Featured Listing Plans & Stripe Webhooks',
-          ar: 'خطط الترويج ومدفوعات سترايب',
-          fr: 'Offres sponsorisées et webhooks Stripe',
-          es: 'Planes destacados y webhooks de Stripe',
+          en: 'Stripe Featured Placements & Subscription Webhooks',
+          ar: 'الاشتراكات المدفوعة والقوائم المميزة عبر سترايب',
+          fr: 'Abonnements Stripe et emplacements sponsorisés',
+          es: 'Suscripciones Stripe y listados destacados',
         },
         script: {
-          en: 'Switch to the second tab to inspect idempotent Stripe payment logs—ready for recurring featured-listing subscriptions and AI lead upgrades.',
-          ar: 'انتقل إلى التبويب الثاني لمعاينة سجلات سترايب الموثوقة الجاهزة لاشتراكات القوائم المميزة.',
-          fr: 'Ouvrez le deuxième onglet pour voir les journaux Stripe idempotents prêts pour les abonnements de fiches sponsorisées.',
-          es: 'Abre la segunda pestaña para revisar los registros Stripe idempotentes listos para suscripciones destacadas.',
+          en: 'Open the Payments and Webhooks tab to inspect idempotent Stripe billing logs ready for featured listing upgrades and recurring directory plans.',
+          ar: 'افتح تبويب المدفوعات وسجل الويب هوك لمعاينة سجلات سترايب الموثوقة الجاهزة لترقية القوائم المميزة والاشتراكات الشهرية.',
+          fr: 'Ouvrez l’onglet Paiements et Webhooks pour vérifier les journaux Stripe prêts pour les fiches sponsorisées et abonnements.',
+          es: 'Abre la pestaña de Pagos y Webhooks para revisar los registros de Stripe listos para listados destacados y planes recurrentes.',
         },
       },
     ],
   },
-    lovablesec: {
-    brandName: 'YouthSports Shield Audit',
-    tagline: 'Supabase RLS, Tenant Isolation & Staging Sandbox Console',
+
+  lovablesec: {
+    brandName: {
+      en: 'YouthSports Shield Audit',
+      ar: 'تدقيق درع الرياضة للشباب',
+      fr: 'Audit YouthSports Shield',
+      es: 'Auditoría YouthSports Shield',
+    },
+    tagline: {
+      en: 'Supabase RLS, Tenant Isolation & Staging Sandbox Console',
+      ar: 'وحدة تدقيق أمان الصفوف وعزل المستأجرين وبيئة الاختبار',
+      fr: 'Console d’audit Supabase RLS, isolation multi-locataire et sandbox',
+      es: 'Consola de auditoría Supabase RLS, aislamiento y sandbox',
+    },
     accentHex: '#059669',
     defaultLang: 'en',
-    preset: 'enterprise',
-    itemLabel: 'Security Finding & Policy Check',
-    actionLabel: 'Verify Isolation',
+    preset: 'lovablesec',
+    itemLabel: {
+      en: 'Security Finding & Policy Check',
+      ar: 'فحص الثغرات وسياسات الأمان',
+      fr: 'Contrôle de faille et politique',
+      es: 'Revisión de hallazgo y política',
+    },
+    actionLabel: {
+      en: 'Verify Isolation',
+      ar: 'التحقق من العزل',
+      fr: 'Vérifier l’isolation',
+      es: 'Verificar aislamiento',
+    },
     showWebhooksTab: true,
     tourSteps: [
       {
@@ -498,11 +522,11 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
           fr: 'Espace d’audit isolé',
           es: 'Espacio de auditoría aislado',
         },
-        description: {
-          en: 'Synthetic-only security console verifying multi-tenant isolation without touching production data.',
-          ar: 'وحدة تحكم أمنية ببيانات اصطناعية للتحقق من عزل المستأجرين دون لمس الإنتاج.',
-          fr: 'Console de sécurité synthétique vérifiant l’isolation multi-locataire sans toucher à la production.',
-          es: 'Consola de seguridad sintética que verifica el aislamiento multiinquilino sin tocar producción.',
+        script: {
+          en: 'Welcome to this synthetic-only security console verifying multi-tenant isolation without touching production data.',
+          ar: 'مرحباً بك في وحدة التحكم الأمنية ببيانات اصطناعية للتحقق من عزل المستأجرين دون لمس الإنتاج.',
+          fr: 'Bienvenue sur cette console synthétique vérifiant l’isolation multi-locataire sans toucher à la production.',
+          es: 'Bienvenido a esta consola sintética que verifica el aislamiento multiinquilino sin tocar producción.',
         },
       },
       {
@@ -513,11 +537,11 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
           fr: 'Simulation d’accès par rôle',
           es: 'Simulación de acceso por rol',
         },
-        description: {
-          en: 'Switch between Coach, Club Admin, and Anonymous roles to test Row-Level Security boundaries.',
-          ar: 'بدّل بين أدوار المدرب ومدير النادي والمجهول لاختبار حدود أمان الصفوف.',
-          fr: 'Basculez entre Coach, Admin Club et Anonyme pour tester les politiques RLS.',
-          es: 'Cambia entre Entrenador, Admin de Club y Anónimo para probar los límites RLS.',
+        script: {
+          en: 'Switch between Coach, Club Admin, and Anonymous roles at the top to test Row-Level Security boundaries.',
+          ar: 'بدّل بين أدوار المدرب ومدير النادي والمجهول في الأعلى لاختبار حدود أمان الصفوف.',
+          fr: 'Basculez entre Coach, Admin Club et Anonyme en haut pour tester les politiques RLS.',
+          es: 'Cambia entre Entrenador, Admin de Club y Anónimo arriba para probar los límites RLS.',
         },
       },
       {
@@ -528,11 +552,11 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
           fr: 'Preuves priorisées et contre-audit',
           es: 'Evidencia priorizada y reprueba',
         },
-        description: {
-          en: 'Inspect severity-ranked RLS, RPC, and storage findings with immutable audit trail exports.',
-          ar: 'افحص ثغرات الصلاحيات والدوال والتخزين مرتبة حسب الخطورة مع تصدير سجل التدقيق.',
-          fr: 'Inspectez les failles RLS, RPC et stockage classées par gravité avec export d’audit.',
-          es: 'Inspecciona hallazgos de RLS, RPC y almacenamiento por gravedad con exportación de auditoría.',
+        script: {
+          en: 'Inspect severity-ranked RLS, RPC, and storage findings here with immutable audit trail exports.',
+          ar: 'افحص ثغرات الصلاحيات والدوال والتخزين مرتبة حسب الخطورة هنا مع تصدير سجل التدقيق.',
+          fr: 'Inspectez ici les failles RLS, RPC et stockage classées par gravité avec export d’audit.',
+          es: 'Inspecciona aquí hallazgos de RLS, RPC y almacenamiento por gravedad con exportación de auditoría.',
         },
       },
       {
@@ -543,21 +567,13 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
           fr: 'Verrouillage des webhooks et sorties',
           es: 'Bloqueo de webhooks y salidas',
         },
-        description: {
-          en: 'Verify blocked live email, SMS, and Stripe calls inside the isolated Supabase staging clone.',
-          ar: 'تأكد من حظر البريد والرسائل والمدفوعات الحية داخل بيئة الاختبار المعزولة.',
-          fr: 'Vérifiez le blocage des e-mails, SMS et paiements réels dans le clone de test.',
-          es: 'Verifica el bloqueo de correos, SMS y pagos reales en el clon aislado.',
+        script: {
+          en: 'Open the second tab to verify blocked live email, SMS, and Stripe calls inside the staging clone.',
+          ar: 'افتح التبويب الثاني للتأكد من حظر البريد والرسائل والمدفوعات الحية داخل بيئة الاختبار.',
+          fr: 'Ouvrez le deuxième onglet pour vérifier le blocage des e-mails, SMS et paiements réels.',
+          es: 'Abre la segunda pestaña para verificar el bloqueo de correos, SMS y pagos reales.',
         },
       },
     ],
   },
-  
 };
-
-export const DEMO_CONFIG = CLIENT_PRESETS.default;
-
-export function getClientConfig(slug?: string | null): DemoConfig {
-  if (!slug) return CLIENT_PRESETS.default;
-  return CLIENT_PRESETS[slug.toLowerCase().trim()] || CLIENT_PRESETS.default;
-}
