@@ -10,6 +10,7 @@ const supabase = createClient(
 );
 
 type Role = 'client' | 'manager' | 'admin';
+type StatusFilter = 'all' | 'pending' | 'approved' | 'completed';
 
 interface DemoRecord {
   id: string;
@@ -35,93 +36,183 @@ const UI_TEXT: Record<
   {
     badge: string;
     slaBadge: string;
-    hint: string;
     roles: Record<Role, string>;
+    kpiVolume: string;
+    kpiPending: string;
+    kpiCleared: string;
+    kpiSla: string;
     opsTab: string;
     hooksTab: string;
+    searchPlaceholder: string;
+    exportCsv: string;
+    resetDemo: string;
+    filters: Record<StatusFilter, string>;
     amountPlaceholder: string;
     saving: string;
     loading: string;
     empty: string;
     approve: string;
     complete: string;
+    edit: string;
+    save: string;
+    cancel: string;
+    del: string;
+    tourHeader: string;
+    of: string;
+    mute: string;
+    unmute: string;
     tourStart: string;
-    tourStop: string;
+    tourBack: string;
     tourNext: string;
-    stepOf: string;
+    tourFinish: string;
+    tourEnd: string;
+    lightMode: string;
+    darkMode: string;
   }
 > = {
   en: {
-    badge: 'LIVE STAGING PREVIEW',
-    slaBadge: 'RLS ENFORCED • TLS 1.3 • IDEMPOTENT LEDGER',
-    hint: 'Switch language or role to test permissions',
+    badge: 'INSTITUTIONAL STAGING',
+    slaBadge: 'RLS ENFORCED • TLS 1.3 • AUDIT LOGGED',
     roles: { client: 'Client', manager: 'Manager', admin: 'Admin' },
-    opsTab: 'Operations & Queue',
+    kpiVolume: 'Total Volume',
+    kpiPending: 'Pending Review',
+    kpiCleared: 'Approved & Cleared',
+    kpiSla: 'System SLA & RLS',
+    opsTab: 'Operations & Ledger',
     hooksTab: 'Payments & Webhooks',
+    searchPlaceholder: 'Search records or AUDIT ID...',
+    exportCsv: 'Export CSV',
+    resetDemo: 'Reset Sample Data',
+    filters: { all: 'All', pending: 'Pending', approved: 'Approved', completed: 'Completed' },
     amountPlaceholder: 'Amount ($)',
     saving: 'Saving...',
     loading: 'Loading live PostgreSQL records...',
-    empty: 'No records yet — add your first entry above.',
+    empty: 'No matching records found.',
     approve: 'Approve',
     complete: 'Complete',
+    edit: 'Edit',
+    save: 'Save',
+    cancel: 'Cancel',
+    del: 'Delete',
+    tourHeader: 'PLATFORM TOUR',
+    of: 'OF',
+    mute: 'Mute',
+    unmute: 'Unmute',
     tourStart: '▶ Guided Voice Tour',
-    tourStop: '⏹ Stop Tour',
+    tourBack: '← Back',
     tourNext: 'Next →',
-    stepOf: 'Step',
+    tourFinish: 'Finish ✓',
+    tourEnd: 'End Tour',
+    lightMode: 'Executive Light',
+    darkMode: 'Sovereign Dark',
   },
   ar: {
-    badge: 'معاينة حية',
-    slaBadge: 'حماية RLS • تشفير TLS 1.3 • سجل عمليات موثوق',
-    hint: 'بدّل اللغة أو الدور لاختبار الصلاحيات فوراً',
+    badge: 'معاينة مؤسسية حية',
+    slaBadge: 'حماية RLS • تشفير TLS 1.3 • سجل تدقيق',
     roles: { client: 'عميل', manager: 'مدير', admin: 'مشرف' },
-    opsTab: 'العمليات والسجلات',
-    hooksTab: 'سجل المدفوعات (Webhooks)',
+    kpiVolume: 'إجمالي القيمة',
+    kpiPending: 'قيد المراجعة',
+    kpiCleared: 'تمت الموافقة والتسوية',
+    kpiSla: 'حالة النظام والأمان',
+    opsTab: 'العمليات وسجل التدقيق',
+    hooksTab: 'المدفوعات و Webhooks',
+    searchPlaceholder: 'بحث في السجلات أو رمز التدقيق...',
+    exportCsv: 'تصدير CSV',
+    resetDemo: 'إعادة ضبط البيانات',
+    filters: { all: 'الكل', pending: 'قيد الانتظار', approved: 'معتمد', completed: 'مكتمل' },
     amountPlaceholder: 'المبلغ ($)',
     saving: 'جاري الحفظ...',
-    loading: 'جاري تحميل البيانات من قاعدة البيانات...',
-    empty: 'لا توجد سجلات حالياً — أضف أول سجل أعلاه.',
+    loading: 'جاري تحميل البيانات من PostgreSQL...',
+    empty: 'لا توجد سجلات مطابقة.',
     approve: 'اعتماد',
     complete: 'إكمال',
+    edit: 'تعديل',
+    save: 'حفظ',
+    cancel: 'إلغاء',
+    del: 'حذف',
+    tourHeader: 'جولة المنصة',
+    of: 'من',
+    mute: 'كتم الصوت',
+    unmute: 'تشغيل الصوت',
     tourStart: '▶ جولة صوتية تفاعلية',
-    tourStop: '⏹ إيقاف الجولة',
-    tourNext: 'التالي ←',
-    stepOf: 'خطوة',
+    tourBack: 'السابق →',
+    tourNext: '← التالي',
+    tourFinish: 'إنهاء ✓',
+    tourEnd: 'إغلاق الجولة',
+    lightMode: 'الوضع الفاتح',
+    darkMode: 'الوضع الداكن',
   },
   fr: {
-    badge: 'APERÇU EN DIRECT',
-    slaBadge: 'SÉCURITÉ RLS • TLS 1.3 • REGISTRE IDEMPOTENT',
-    hint: 'Changez de langue ou de rôle pour tester les permissions',
+    badge: 'APERÇU INSTITUTIONNEL',
+    slaBadge: 'SÉCURITÉ RLS • TLS 1.3 • AUDIT ACTIF',
     roles: { client: 'Client', manager: 'Gestionnaire', admin: 'Admin' },
-    opsTab: 'Opérations & File',
+    kpiVolume: 'Volume Total',
+    kpiPending: 'En Attente',
+    kpiCleared: 'Approuvés & Réglés',
+    kpiSla: 'SLA & Sécurité RLS',
+    opsTab: 'Opérations & Registre',
     hooksTab: 'Paiements & Webhooks',
+    searchPlaceholder: 'Rechercher un dossier ou ID AUDIT...',
+    exportCsv: 'Exporter CSV',
+    resetDemo: 'Réinitialiser',
+    filters: { all: 'Tous', pending: 'En attente', approved: 'Approuvé', completed: 'Terminé' },
     amountPlaceholder: 'Montant ($)',
     saving: 'Enregistrement...',
     loading: 'Chargement des données PostgreSQL...',
-    empty: 'Aucun dossier — ajoutez votre première entrée ci-dessus.',
+    empty: 'Aucun enregistrement trouvé.',
     approve: 'Approuver',
     complete: 'Terminer',
+    edit: 'Modifier',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    del: 'Supprimer',
+    tourHeader: 'VISITE GUIDÉE',
+    of: 'SUR',
+    mute: 'Muet',
+    unmute: 'Activer le son',
     tourStart: '▶ Visite vocale guidée',
-    tourStop: '⏹ Arrêter',
+    tourBack: '← Retour',
     tourNext: 'Suivant →',
-    stepOf: 'Étape',
+    tourFinish: 'Terminer ✓',
+    tourEnd: 'Quitter',
+    lightMode: 'Mode Clair',
+    darkMode: 'Mode Sombre',
   },
   es: {
-    badge: 'VISTA PREVIA EN VIVO',
-    slaBadge: 'SEGURIDAD RLS • TLS 1.3 • REGISTRO IDEMPOTENTE',
-    hint: 'Cambia idioma o rol para probar permisos',
+    badge: 'VISTA INSTITUCIONAL',
+    slaBadge: 'SEGURIDAD RLS • TLS 1.3 • AUDITORÍA',
     roles: { client: 'Cliente', manager: 'Gerente', admin: 'Admin' },
-    opsTab: 'Operaciones y Cola',
+    kpiVolume: 'Volumen Total',
+    kpiPending: 'Pendientes',
+    kpiCleared: 'Aprobados y Liquidados',
+    kpiSla: 'SLA y Seguridad RLS',
+    opsTab: 'Operaciones y Registro',
     hooksTab: 'Pagos y Webhooks',
+    searchPlaceholder: 'Buscar registros o ID AUDIT...',
+    exportCsv: 'Exportar CSV',
+    resetDemo: 'Restablecer',
+    filters: { all: 'Todos', pending: 'Pendiente', approved: 'Aprobado', completed: 'Completado' },
     amountPlaceholder: 'Monto ($)',
     saving: 'Guardando...',
     loading: 'Cargando registros de PostgreSQL...',
-    empty: 'Sin registros aún — agrega tu primera entrada arriba.',
+    empty: 'No se encontraron registros.',
     approve: 'Aprobar',
     complete: 'Completar',
+    edit: 'Editar',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    del: 'Eliminar',
+    tourHeader: 'TOUR DE PLATAFORMA',
+    of: 'DE',
+    mute: 'Silenciar',
+    unmute: 'Activar voz',
     tourStart: '▶ Tour de voz guiado',
-    tourStop: '⏹ Detener',
+    tourBack: '← Atrás',
     tourNext: 'Siguiente →',
-    stepOf: 'Paso',
+    tourFinish: 'Finalizar ✓',
+    tourEnd: 'Terminar',
+    lightMode: 'Modo Claro',
+    darkMode: 'Modo Oscuro',
   },
 };
 
@@ -145,10 +236,29 @@ function pickNaturalVoice(voices: SpeechSynthesisVoice[], lang: LangCode): Speec
   return matching[0];
 }
 
+function formatAuditTimestamp(iso?: string, lang: LangCode = 'en'): string {
+  if (!iso) return 'Live';
+  try {
+    return new Intl.DateTimeFormat(SPEECH_LOCALE[lang], {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+}
+
 export default function UpworkDemoPortal() {
   const [lang, setLang] = useState<LangCode>(DEMO_CONFIG.defaultLang);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [role, setRole] = useState<Role>('admin');
   const [tab, setTab] = useState<'records' | 'webhooks'>('records');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [records, setRecords] = useState<DemoRecord[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookLog[]>([]);
   const [titleInput, setTitleInput] = useState('');
@@ -157,11 +267,20 @@ export default function UpworkDemoPortal() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  // Inline Edit State
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+
+  // Guided Voice Tour State
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
+  const [muted, setMuted] = useState(false);
   const tourRunningRef = useRef(false);
+  const mutedRef = useRef(false);
 
   const isAr = lang === 'ar';
+  const isLight = theme === 'light';
   const t = UI_TEXT[lang];
   const activeStep = tourActive ? DEMO_CONFIG.tourSteps[tourIndex] : null;
 
@@ -195,8 +314,20 @@ export default function UpworkDemoPortal() {
     }
   }
 
+  function toggleMute() {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    mutedRef.current = nextMuted;
+    if (nextMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (!nextMuted && tourActive) {
+      playTourStep(tourIndex, lang);
+    }
+  }
+
   function playTourStep(index: number, currentLang: LangCode) {
     const steps = DEMO_CONFIG.tourSteps;
+    if (index < 0) index = 0;
     if (index >= steps.length) {
       stopTour();
       return;
@@ -220,6 +351,8 @@ export default function UpworkDemoPortal() {
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      if (mutedRef.current) return;
+
       const utterance = new SpeechSynthesisUtterance(step.script[currentLang]);
       utterance.lang = SPEECH_LOCALE[currentLang];
       utterance.rate = 0.96;
@@ -229,15 +362,14 @@ export default function UpworkDemoPortal() {
       if (voice) utterance.voice = voice;
 
       utterance.onend = () => {
-        if (tourRunningRef.current) {
+        if (tourRunningRef.current && !mutedRef.current) {
           setTimeout(() => {
             if (tourRunningRef.current) playTourStep(index + 1, currentLang);
-          }, 550);
+          }, 650);
         }
       };
 
       utterance.onerror = () => {};
-
       window.speechSynthesis.speak(utterance);
     }
   }
@@ -280,31 +412,155 @@ export default function UpworkDemoPortal() {
     if (!error) fetchData();
   }
 
+  function startEditing(item: DemoRecord) {
+    setEditingId(item.id);
+    setEditTitle(isAr ? item.title_ar : item.title_en);
+    setEditAmount(String(item.amount));
+  }
+
+  async function saveEdit(id: string) {
+    if (!editTitle.trim()) return;
+    const { error } = await supabase
+      .from('demo_records')
+      .update({
+        title_en: editTitle.trim(),
+        title_ar: editTitle.trim(),
+        amount: Number(editAmount) || 0,
+      })
+      .eq('id', id);
+
+    if (error) {
+      setFeedback(`Error: ${error.message}`);
+    } else {
+      setEditingId(null);
+      fetchData();
+    }
+  }
+
+  async function handleDelete(id: string) {
+    const { error } = await supabase.from('demo_records').delete().eq('id', id);
+    if (error) {
+      setFeedback(`Delete Error: ${error.message} (Run delete policy in SQL Editor)`);
+    } else {
+      fetchData();
+    }
+  }
+
+  async function handleResetDemo() {
+    setLoading(true);
+    await supabase.from('demo_records').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await supabase.from('demo_records').insert([
+      {
+        preset_key: DEMO_CONFIG.preset,
+        title_en: 'Riyadh Fleet Dispatch #104',
+        title_ar: 'إرسالية أسطول الرياض #104',
+        subtitle_en: 'Driver: Ahmed K. • Route A',
+        subtitle_ar: 'السائق: أحمد ك. • المسار أ',
+        status: 'pending',
+        amount: 450,
+      },
+      {
+        preset_key: DEMO_CONFIG.preset,
+        title_en: 'Vendor KYC & Settlement #209',
+        title_ar: 'اعتماد وتسوية المورد #209',
+        subtitle_en: 'Awaiting Compliance Sign-off',
+        subtitle_ar: 'بانتظار موافقة الامتثال',
+        status: 'approved',
+        amount: 1200,
+      },
+      {
+        preset_key: DEMO_CONFIG.preset,
+        title_en: 'Telehealth Consultation #312',
+        title_ar: 'استشارة طبية عن بُعد #312',
+        subtitle_en: 'Dr. Layla M. • WebRTC Session Verified',
+        subtitle_ar: 'د. ليلى م. • جلسة فيديو موثقة',
+        status: 'completed',
+        amount: 180,
+      },
+    ]);
+    await fetchData();
+  }
+
+  function exportCsv() {
+    const headers = ['Audit_ID', 'Title_EN', 'Title_AR', 'Status', 'Amount_USD', 'Timestamp'];
+    const rows = filteredRecords.map((r) => [
+      `AUDIT-${r.id.slice(0, 6).toUpperCase()}`,
+      `"${r.title_en.replace(/"/g, '""')}"`,
+      `"${r.title_ar.replace(/"/g, '""')}"`,
+      r.status,
+      r.amount,
+      r.created_at || '',
+    ]);
+    const csv = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${DEMO_CONFIG.brandName.en.toLowerCase().replace(/\s+/g, '-')}-audit.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Computed KPI Metrics
+  const totalVolume = records.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+  const pendingCount = records.filter((r) => r.status === 'pending').length;
+  const clearedCount = records.filter((r) => r.status === 'approved' || r.status === 'completed').length;
+
+  // Filtered Records
+  const filteredRecords = records.filter((r) => {
+    const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+    const q = searchQuery.toLowerCase().trim();
+    const auditCode = `audit-${r.id.slice(0, 6).toLowerCase()}`;
+    const matchesSearch =
+      !q ||
+      r.title_en.toLowerCase().includes(q) ||
+      r.title_ar.toLowerCase().includes(q) ||
+      auditCode.includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
   const spotlightClass = (id: string) =>
     activeStep?.targetId === id
-      ? 'ring-2 ring-emerald-400 shadow-lg shadow-emerald-500/20 rounded-2xl transition-all duration-300'
+      ? 'ring-2 ring-amber-400 shadow-xl shadow-amber-500/20 rounded-2xl transition-all duration-300'
       : 'transition-all duration-300';
 
+  const cardSurface = isLight
+    ? 'bg-white border-slate-200 text-slate-900 shadow-sm'
+    : 'bg-slate-900 border-slate-800 text-slate-100';
+
   return (
-    <div dir={isAr ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-28">
-      {/* Institutional Security & Control Strip */}
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      className={`min-h-screen font-sans pb-36 transition-colors ${
+        isLight ? 'bg-slate-100 text-slate-900' : 'bg-slate-950 text-slate-100'
+      }`}
+    >
+      {/* Top Sovereign Telemetry & Controls Strip */}
       <div
         id="tour-controls"
-        className={`bg-slate-900 border-b border-slate-800 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${spotlightClass(
-          'tour-controls'
-        )}`}
+        className={`border-b px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
+          isLight ? 'bg-slate-900 text-slate-100 border-slate-800' : 'bg-slate-900 text-slate-100 border-slate-800'
+        } ${spotlightClass('tour-controls')}`}
       >
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-400 font-semibold">
+          <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold tracking-wide">
             {t.badge}
           </span>
-          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px] hidden lg:inline">
+          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-400 font-mono text-[11px]">
             {t.slaBadge}
           </span>
-          <span className="text-slate-400 hidden sm:inline">{t.hint}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={() => setTheme(isLight ? 'dark' : 'light')}
+            className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:border-amber-400 font-medium"
+          >
+            {isLight ? `🌙 ${t.darkMode}` : `☀️ ${t.lightMode}`}
+          </button>
+
           {/* 1-Click Role Switcher */}
           <div className="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
             {(['client', 'manager', 'admin'] as Role[]).map((r) => (
@@ -313,7 +569,7 @@ export default function UpworkDemoPortal() {
                 type="button"
                 onClick={() => setRole(r)}
                 className={`px-2.5 py-1 rounded-md transition ${
-                  role === r ? 'bg-emerald-600 text-white font-medium' : 'text-slate-400 hover:text-white'
+                  role === r ? 'bg-emerald-600 text-white font-semibold' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t.roles[r]}
@@ -336,7 +592,9 @@ export default function UpworkDemoPortal() {
                 type="button"
                 onClick={() => handleLanguageChange(item.code)}
                 className={`px-2 py-1 rounded-md font-semibold transition ${
-                  lang === item.code ? 'bg-emerald-950 text-emerald-400 border border-emerald-700/60' : 'text-slate-400 hover:text-white'
+                  lang === item.code
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -349,27 +607,35 @@ export default function UpworkDemoPortal() {
       {/* Main Header */}
       <header
         id="tour-header"
-        className={`max-w-5xl mx-auto px-4 pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${spotlightClass(
+        className={`max-w-5xl mx-auto px-4 pt-7 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${spotlightClass(
           'tour-header'
         )}`}
       >
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">{DEMO_CONFIG.brandName[lang]}</h1>
-          <p className="text-slate-400 text-sm mt-1">{DEMO_CONFIG.tagline[lang]}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{DEMO_CONFIG.brandName[lang]}</h1>
+          <p className={`text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+            {DEMO_CONFIG.tagline[lang]}
+          </p>
         </div>
 
         {DEMO_CONFIG.showWebhooksTab && (
           <div
             id="tour-tabs"
-            className={`flex gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 self-start ${spotlightClass(
-              'tour-tabs'
-            )}`}
+            className={`flex gap-1.5 p-1 rounded-xl border self-start ${
+              isLight ? 'bg-slate-200 border-slate-300' : 'bg-slate-900 border-slate-800'
+            } ${spotlightClass('tour-tabs')}`}
           >
             <button
               type="button"
               onClick={() => setTab('records')}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
-                tab === 'records' ? 'bg-slate-800 text-white' : 'text-slate-400'
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition ${
+                tab === 'records'
+                  ? isLight
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'bg-slate-800 text-white'
+                  : isLight
+                    ? 'text-slate-600'
+                    : 'text-slate-400'
               }`}
             >
               {t.opsTab}
@@ -377,8 +643,14 @@ export default function UpworkDemoPortal() {
             <button
               type="button"
               onClick={() => setTab('webhooks')}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
-                tab === 'webhooks' ? 'bg-slate-800 text-white' : 'text-slate-400'
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition ${
+                tab === 'webhooks'
+                  ? isLight
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'bg-slate-800 text-white'
+                  : isLight
+                    ? 'text-slate-600'
+                    : 'text-slate-400'
               }`}
             >
               {t.hooksTab}
@@ -387,33 +659,60 @@ export default function UpworkDemoPortal() {
         )}
       </header>
 
+      {/* Executive KPI Telemetry Grid */}
+      <section className="max-w-5xl mx-auto px-4 pb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiVolume}</div>
+          <div className="text-xl sm:text-2xl font-bold mt-1 text-emerald-500">
+            ${totalVolume.toLocaleString()}
+          </div>
+        </div>
+        <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiPending}</div>
+          <div className="text-xl sm:text-2xl font-bold mt-1 text-amber-500">{pendingCount}</div>
+        </div>
+        <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiCleared}</div>
+          <div className="text-xl sm:text-2xl font-bold mt-1 text-sky-500">{clearedCount}</div>
+        </div>
+        <div className={`border rounded-2xl p-3.5 ${cardSurface}`}>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t.kpiSla}</div>
+          <div className="text-xl sm:text-2xl font-bold mt-1 text-emerald-500">99.98%</div>
+        </div>
+      </section>
+
       {/* Main Content */}
       <main id="tour-operations" className={`max-w-5xl mx-auto px-4 pb-10 ${spotlightClass('tour-operations')}`}>
         {feedback && (
-          <div className="mb-4 px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-600/50 text-xs text-emerald-300">
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-950/80 border border-amber-500/50 text-xs text-amber-200">
             {feedback}
           </div>
         )}
 
         {tab === 'records' ? (
-          <div className="space-y-6">
+          <div className="space-y-4">
+            {/* Create Entry Bar */}
             <form
               onSubmit={handleCreate}
-              className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3"
+              className={`border rounded-2xl p-4 flex flex-col sm:flex-row gap-3 ${cardSurface}`}
             >
               <input
                 type="text"
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder={`${DEMO_CONFIG.itemLabel[lang]}...`}
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
+                className={`flex-1 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400 ${
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-slate-950 border-slate-800 text-white'
+                }`}
               />
               <input
                 type="number"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder={t.amountPlaceholder}
-                className="w-full sm:w-32 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
+                className={`w-full sm:w-32 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400 ${
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-slate-950 border-slate-800 text-white'
+                }`}
               />
               <button
                 type="submit"
@@ -425,63 +724,185 @@ export default function UpworkDemoPortal() {
               </button>
             </form>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+            {/* Filter, Search & CSV Export Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(['all', 'pending', 'approved', 'completed'] as StatusFilter[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold border transition ${
+                      statusFilter === st
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : isLight
+                          ? 'bg-white border-slate-300 text-slate-700'
+                          : 'bg-slate-900 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {t.filters[st]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                  className={`border rounded-lg px-3 py-1 text-xs focus:outline-none focus:border-amber-400 ${
+                    isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-800 text-slate-200'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold border ${
+                    isLight
+                      ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                      : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400'
+                  }`}
+                >
+                  ⬇ {t.exportCsv}
+                </button>
+                {role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={handleResetDemo}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 border border-amber-500/40 text-amber-400 hover:bg-amber-500/25"
+                  >
+                    ↻ {t.resetDemo}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Records Audit Ledger */}
+            <div className={`border rounded-2xl divide-y ${isLight ? 'divide-slate-200' : 'divide-slate-800'} ${cardSurface}`}>
               {loading ? (
                 <div className="p-8 text-center text-slate-400 text-sm">{t.loading}</div>
-              ) : records.length === 0 ? (
+              ) : filteredRecords.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-sm">{t.empty}</div>
               ) : (
-                records.map((item) => (
+                filteredRecords.map((item) => (
                   <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="font-semibold text-base text-white">{isAr ? item.title_ar : item.title_en}</div>
-                      <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                        <span>{isAr ? item.subtitle_ar : item.subtitle_en}</span>
-                        <span>•</span>
-                        <span className="text-emerald-400 font-semibold">${item.amount}</span>
-                        <span>•</span>
-                        <span className="font-mono text-[11px] text-slate-500">AUDIT-{item.id.slice(0, 6).toUpperCase()}</span>
+                    {editingId === item.id ? (
+                      <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className={`flex-1 border rounded-lg px-3 py-1.5 text-sm ${
+                            isLight ? 'bg-slate-50 border-slate-300' : 'bg-slate-950 border-slate-700'
+                          }`}
+                        />
+                        <input
+                          type="number"
+                          value={editAmount}
+                          onChange={(e) => setEditAmount(e.target.value)}
+                          className={`w-28 border rounded-lg px-3 py-1.5 text-sm ${
+                            isLight ? 'bg-slate-50 border-slate-300' : 'bg-slate-950 border-slate-700'
+                          }`}
+                        />
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(item.id)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white"
+                          >
+                            {t.save}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200"
+                          >
+                            {t.cancel}
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <>
+                        <div>
+                          <div className="font-semibold text-base">{isAr ? item.title_ar : item.title_en}</div>
+                          <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                            <span>{isAr ? item.subtitle_ar : item.subtitle_en}</span>
+                            <span>•</span>
+                            <span className="text-emerald-500 font-bold">${Number(item.amount).toLocaleString()}</span>
+                            <span>•</span>
+                            <span className="font-mono text-[11px] text-amber-500">
+                              AUDIT-{item.id.slice(0, 6).toUpperCase()}
+                            </span>
+                            <span>•</span>
+                            <span className="text-[11px] text-slate-400">
+                              {formatAuditTimestamp(item.created_at, lang)}
+                            </span>
+                          </div>
+                        </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-slate-200 uppercase">
-                        {item.status}
-                      </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase border ${
+                              item.status === 'approved'
+                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                                : item.status === 'completed'
+                                  ? 'bg-sky-500/15 border-sky-500/40 text-sky-400'
+                                  : 'bg-amber-500/15 border-amber-500/40 text-amber-400'
+                            }`}
+                          >
+                            {item.status}
+                          </span>
 
-                      {role !== 'client' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => updateStatus(item.id, 'approved')}
-                            className="px-3 py-1 rounded-lg text-xs font-medium bg-emerald-950 border border-emerald-700/70 text-emerald-400 hover:bg-emerald-900"
-                          >
-                            {t.approve}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateStatus(item.id, 'completed')}
-                            className="px-3 py-1 rounded-lg text-xs font-medium bg-sky-950 border border-sky-700/70 text-sky-400 hover:bg-sky-900"
-                          >
-                            {t.complete}
-                          </button>
-                        </>
-                      )}
-                    </div>
+                          {role !== 'client' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => updateStatus(item.id, 'approved')}
+                                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30"
+                              >
+                                {t.approve}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateStatus(item.id, 'completed')}
+                                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-600/20 border border-sky-500/40 text-sky-400 hover:bg-sky-600/30"
+                              >
+                                {t.complete}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => startEditing(item)}
+                                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 border border-slate-700 text-slate-300 hover:border-amber-400"
+                              >
+                                {t.edit}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(item.id)}
+                                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-950/60 border border-rose-700/50 text-rose-300 hover:bg-rose-900"
+                              >
+                                {t.del}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))
               )}
             </div>
           </div>
         ) : (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+          <div className={`border rounded-2xl divide-y ${isLight ? 'divide-slate-200' : 'divide-slate-800'} ${cardSurface}`}>
             {webhooks.map((hook) => (
               <div key={hook.id} className="p-4 flex items-center justify-between text-sm">
                 <div>
-                  <span className="font-semibold text-emerald-400">{hook.provider}</span> — {hook.event_type}
+                  <span className="font-semibold text-emerald-500">{hook.provider}</span> — {hook.event_type}
                   <div className="text-xs text-slate-500 font-mono mt-0.5">Idempotency Key: {hook.idempotency_key}</div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-950 border border-emerald-700/70 text-emerald-400">
+                <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-semibold">
                   {hook.status}
                 </span>
               </div>
@@ -490,40 +911,66 @@ export default function UpworkDemoPortal() {
         )}
       </main>
 
-      {/* Floating Human Voice Tour Bar */}
-      <div className="fixed bottom-4 inset-x-4 z-50 max-w-2xl mx-auto">
+      {/* GCE Pass-Style Sovereign Gold & Navy Guided Voice Tour */}
+      <div className="fixed bottom-4 inset-x-4 z-50 max-w-xl mx-auto">
         {activeStep ? (
-          <div className="bg-slate-900 border border-emerald-500 rounded-2xl p-4 shadow-2xl space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-emerald-400">
-                {t.stepOf} {tourIndex + 1}/{DEMO_CONFIG.tourSteps.length}: {activeStep.title[lang]}
-              </span>
+          <div className="bg-slate-900 border-2 border-amber-400/80 rounded-2xl p-4 shadow-2xl space-y-3 text-slate-100">
+            <div className="flex items-center justify-between text-[11px] font-bold tracking-wider">
+              <div className="flex items-center gap-2 text-amber-400 uppercase">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  {t.tourHeader} • {tourIndex + 1} {t.of} {DEMO_CONFIG.tourSteps.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="underline text-slate-300 hover:text-amber-300 font-semibold"
+              >
+                {muted ? t.unmute : t.mute}
+              </button>
+            </div>
+
+            <div>
+              <h3 className="text-base font-bold text-white">{activeStep.title[lang]}</h3>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">{activeStep.script[lang]}</p>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-2">
+                {tourIndex > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => playTourStep(tourIndex - 1, lang)}
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200"
+                  >
+                    {t.tourBack}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => playTourStep(tourIndex + 1, lang)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 font-medium"
+                  className="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-slate-950 shadow-md"
                 >
-                  {t.tourNext}
-                </button>
-                <button
-                  type="button"
-                  onClick={stopTour}
-                  className="px-2.5 py-1 rounded-lg bg-rose-950 border border-rose-700 text-rose-300 hover:bg-rose-900 font-medium"
-                >
-                  {t.tourStop}
+                  {tourIndex + 1 === DEMO_CONFIG.tourSteps.length ? t.tourFinish : t.tourNext}
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={stopTour}
+                className="text-xs font-semibold text-slate-400 hover:text-white"
+              >
+                {t.tourEnd}
+              </button>
             </div>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">{activeStep.script[lang]}</p>
           </div>
         ) : (
           <div className="flex justify-center">
             <button
               type="button"
               onClick={() => playTourStep(0, lang)}
-              style={{ backgroundColor: DEMO_CONFIG.accentHex }}
-              className="px-5 py-3 rounded-full text-sm font-semibold text-white shadow-xl hover:opacity-95 transition flex items-center gap-2"
+              className="px-5 py-3 rounded-full text-sm font-bold bg-slate-900 border-2 border-amber-400 text-amber-300 shadow-2xl hover:bg-slate-800 transition flex items-center gap-2"
             >
               <span>{t.tourStart}</span>
             </button>
