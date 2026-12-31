@@ -480,6 +480,78 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
+    lovablesec: {
+    brandName: 'YouthSports Shield Audit',
+    tagline: 'Supabase RLS, Tenant Isolation & Staging Sandbox Console',
+    accentHex: '#059669',
+    defaultLang: 'en',
+    preset: 'enterprise',
+    itemLabel: 'Security Finding & Policy Check',
+    actionLabel: 'Verify Isolation',
+    showWebhooksTab: true,
+    tourSteps: [
+      {
+        targetId: 'tour-header',
+        title: {
+          en: 'Isolated Audit Workspace',
+          ar: 'مساحة تدقيق معزولة',
+          fr: 'Espace d’audit isolé',
+          es: 'Espacio de auditoría aislado',
+        },
+        description: {
+          en: 'Synthetic-only security console verifying multi-tenant isolation without touching production data.',
+          ar: 'وحدة تحكم أمنية ببيانات اصطناعية للتحقق من عزل المستأجرين دون لمس الإنتاج.',
+          fr: 'Console de sécurité synthétique vérifiant l’isolation multi-locataire sans toucher à la production.',
+          es: 'Consola de seguridad sintética que verifica el aislamiento multiinquilino sin tocar producción.',
+        },
+      },
+      {
+        targetId: 'tour-controls',
+        title: {
+          en: 'Role-Based Access Simulation',
+          ar: 'محاكاة الصلاحيات حسب الدور',
+          fr: 'Simulation d’accès par rôle',
+          es: 'Simulación de acceso por rol',
+        },
+        description: {
+          en: 'Switch between Coach, Club Admin, and Anonymous roles to test Row-Level Security boundaries.',
+          ar: 'بدّل بين أدوار المدرب ومدير النادي والمجهول لاختبار حدود أمان الصفوف.',
+          fr: 'Basculez entre Coach, Admin Club et Anonyme pour tester les politiques RLS.',
+          es: 'Cambia entre Entrenador, Admin de Club y Anónimo para probar los límites RLS.',
+        },
+      },
+      {
+        targetId: 'tour-operations',
+        title: {
+          en: 'Prioritized Evidence & Retest Queue',
+          ar: 'سجل الأدلة وإعادة الاختبار',
+          fr: 'Preuves priorisées et contre-audit',
+          es: 'Evidencia priorizada y reprueba',
+        },
+        description: {
+          en: 'Inspect severity-ranked RLS, RPC, and storage findings with immutable audit trail exports.',
+          ar: 'افحص ثغرات الصلاحيات والدوال والتخزين مرتبة حسب الخطورة مع تصدير سجل التدقيق.',
+          fr: 'Inspectez les failles RLS, RPC et stockage classées par gravité avec export d’audit.',
+          es: 'Inspecciona hallazgos de RLS, RPC y almacenamiento por gravedad con exportación de auditoría.',
+        },
+      },
+      {
+        targetId: 'tour-tabs',
+        title: {
+          en: 'Egress & Webhook Sandbox Lock',
+          ar: 'قفل الإشعارات والمدفوعات التجريبية',
+          fr: 'Verrouillage des webhooks et sorties',
+          es: 'Bloqueo de webhooks y salidas',
+        },
+        description: {
+          en: 'Verify blocked live email, SMS, and Stripe calls inside the isolated Supabase staging clone.',
+          ar: 'تأكد من حظر البريد والرسائل والمدفوعات الحية داخل بيئة الاختبار المعزولة.',
+          fr: 'Vérifiez le blocage des e-mails, SMS et paiements réels dans le clone de test.',
+          es: 'Verifica el bloqueo de correos, SMS y pagos reales en el clon aislado.',
+        },
+      },
+    ],
+  },
   
 };
 
