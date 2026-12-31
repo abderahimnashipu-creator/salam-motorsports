@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const cairo = Cairo({ subsets: ['arabic'], variable: '--font-cairo' });
 
 export const metadata: Metadata = {
-  title: `${DEMO_CONFIG.brandName} — Live Preview`,
-  description: DEMO_CONFIG.taglineEn,
+  title: `${DEMO_CONFIG.brandName[DEMO_CONFIG.defaultLang]} — Live Preview`,
+  description: DEMO_CONFIG.tagline[DEMO_CONFIG.defaultLang],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
