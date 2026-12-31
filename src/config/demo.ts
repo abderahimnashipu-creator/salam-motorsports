@@ -204,6 +204,99 @@ export const CLIENT_PRESETS: Record<string, DemoConfig> = {
       },
     ],
   },
+    changereq: {
+    brandName: {
+      en: 'ScopeFlow Studio Portal',
+      ar: 'بوابة سكوب فلو لإدارة التعديلات',
+      fr: 'Portail ScopeFlow Studio',
+      es: 'Portal ScopeFlow Studio',
+    },
+    tagline: {
+      en: 'Client Change Requests, Hourly Estimates, 1-Click CR Approval & Stripe Billing',
+      ar: 'طلبات التعديل وتقدير الساعات والموافقة الفورية والفوترة عبر سترايب',
+      fr: 'Demandes de modification, chiffrage horaire, validation CR et facturation Stripe',
+      es: 'Solicitudes de cambio, estimación por horas, aprobación CR y cobro Stripe',
+    },
+    accentHex: '#4F46E5',
+    defaultLang: 'en',
+    preset: 'changereq',
+    itemLabel: {
+      en: 'Change Request (CR Scope & Hours)',
+      ar: 'طلب تعديل (النطاق والساعات)',
+      fr: 'Demande de modification (CR)',
+      es: 'Solicitud de cambio (CR)',
+    },
+    actionLabel: {
+      en: '+ Submit Change Request',
+      ar: '+ إرسال طلب تعديل',
+      fr: '+ Nouvelle demande CR',
+      es: '+ Enviar solicitud CR',
+    },
+    showWebhooksTab: true,
+    tourSteps: [
+      {
+        targetId: 'tour-header',
+        title: {
+          en: 'Client Change-Request & Billing Portal',
+          ar: 'بوابة طلبات التعديل والفوترة',
+          fr: 'Portail client de demandes de modification',
+          es: 'Portal de solicitudes de cambio y cobro',
+        },
+        script: {
+          en: 'Welcome to ScopeFlow—built on Next.js, Supabase, and Stripe to replace scattered Slack and Word change requests with structured client approvals.',
+          ar: 'مرحباً بك في سكوب فلو، المبني على نيكست جي إس وسوبابيس وسترايب لتنظيم طلبات تعديل المشاريع واعتمادها بدلاً من الرسائل المتفرقة.',
+          fr: 'Bienvenue sur ScopeFlow, conçu avec Next.js, Supabase et Stripe pour centraliser les demandes de modification et validations clients.',
+          es: 'Bienvenido a ScopeFlow, construido con Next.js, Supabase y Stripe para centralizar las solicitudes de cambio y aprobaciones de clientes.',
+        },
+      },
+      {
+        targetId: 'tour-controls',
+        title: {
+          en: 'Client vs. Studio Manager Roles',
+          ar: 'صلاحيات العميل ومدير المشروع',
+          fr: 'Rôles Client et Gestionnaire Studio',
+          es: 'Roles de Cliente y Gerente de Estudio',
+        },
+        script: {
+          en: 'Switch between Client, Manager, and Admin at the top to test how clients submit scope changes while your studio team prices hours and manages project rates.',
+          ar: 'بدّل بين صلاحيات العميل والمدير والمشرف في الأعلى لتجربة إرسال طلبات التعديل من العميل وتسعير الساعات من فريق الاستوديو.',
+          fr: 'Basculez entre Client, Gestionnaire et Admin en haut pour tester la soumission client et le chiffrage horaire par votre équipe.',
+          es: 'Cambia entre Cliente, Gerente y Admin en la parte superior para probar el envío del cliente y la cotización por horas del estudio.',
+        },
+      },
+      {
+        targetId: 'tour-operations',
+        title: {
+          en: '1-Click Approval, CR Numbering & Running Totals',
+          ar: 'الموافقة الفورية وترقيم التعديلات والإجمالي التراكمي',
+          fr: 'Validation en 1 clic, numérotation CR et totaux',
+          es: 'Aprobación en 1 clic, numeración CR y totales',
+        },
+        script: {
+          en: 'Submit a change request with its calculated price here. Each approved change logs an immutable CR audit ID, updates your running approved total, and exports cleanly.',
+          ar: 'أضف طلب تعديل مع السعر المحسوب هنا. كل طلب معتمد يحصل على رمز تدقيق ثابت ويحدّث الإجمالي التراكمي للمشروع فوراً.',
+          fr: 'Soumettez une demande chiffrée ici. Chaque validation génère un identifiant CR immuable, met à jour le total approuvé et s’exporte en un clic.',
+          es: 'Envía una solicitud con su precio calculado aquí. Cada aprobación genera un ID CR inmutable, actualiza el total aprobado y se exporta al instante.',
+        },
+      },
+      {
+        targetId: 'tour-tabs',
+        title: {
+          en: 'Stripe Checkout & Invoice Sync',
+          ar: 'الدفع عبر سترايب ومزامنة الفواتير',
+          fr: 'Paiement Stripe et synchronisation des factures',
+          es: 'Cobro con Stripe y sincronización de facturas',
+        },
+        script: {
+          en: 'Switch to the Payments and Webhooks tab to inspect idempotent Stripe payment logs—ready for one-click card settlement or invoice roll-ups.',
+          ar: 'انتقل إلى تبويب المدفوعات وسجل الويب هوك لمعاينة سجلات سترايب الموثوقة الجاهزة للدفع الفوري بالبطاقة أو الإضافة للفاتورة التالية.',
+          fr: 'Ouvrez l’onglet Paiements et Webhooks pour vérifier les journaux Stripe idempotents prêts pour le paiement par carte ou la facturation.',
+          es: 'Cambia a la pestaña de Pagos y Webhooks para revisar los registros idempotentes de Stripe listos para cobro con tarjeta o factura.',
+        },
+      },
+    ],
+  },
+  
 };
 
 export const DEMO_CONFIG = CLIENT_PRESETS.default;
