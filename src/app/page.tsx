@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import { getClientConfig, LangCode } from '@/config/demo';
+import { CLIENT_PRESETS, getClientConfig, LangCode } from '@/config/demo';
+
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -255,6 +256,9 @@ function formatAuditTimestamp(iso?: string, lang: LangCode = 'en'): string {
 function DemoPortalContent() {
   const searchParams = useSearchParams();
   const clientSlug = searchParams.get('client');
+    const isStudioMode = searchParams.get('studio') === '1';
+  const presetKeys = Object.keys(CLIENT_PRESETS);
+
   const config = getClientConfig(clientSlug);
 
   const [lang, setLang] = useState<LangCode>(config.defaultLang);
@@ -541,6 +545,28 @@ function DemoPortalContent() {
       }`}
     >
       {/* Top Sovereign Telemetry & Controls Strip */}
+            {isStudioMode && (
+        <div className="bg-slate-950 border-b border-amber-500/40 px-4 py-2 text-xs flex items-center gap-2 overflow-x-auto">
+          <span className="text-amber-400 font-bold shrink-0">STUDIO PRESETS:</span>
+          {presetKeys.map((key) => {
+            const active = (clientSlug?.toLowerCase().trim() || 'default') === key;
+            return (
+              <a
+                key={key}
+                href={`?client=${key}&studio=1`}
+                className={`px-2.5 py-1 rounded-md font-mono shrink-0 border transition ${
+                  active
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400'
+                }`}
+              >
+                {key}
+              </a>
+            );
+          })}
+        </div>
+      )}
+      
       <div
         id="tour-controls"
         className={`border-b bg-slate-900 text-slate-100 border-slate-800 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${spotlightClass(
